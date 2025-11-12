@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/nav_home"     android:title="Inicio"   android:icon="@drawable/ic_home"/>
+    <item android:id="@+id/nav_gastos"   android:title="Gastos"   android:icon="@drawable/ic_wallet"/>
+    <item android:id="@+id/nav_buscar"   android:title="Buscar"   android:icon="@drawable/ic_search"/>
+    <item android:id="@+id/nav_casas"    android:title="Casas"    android:icon="@drawable/ic_house"/>
+    <item android:id="@+id/nav_saldo"    android:title="Saldo"    android:icon="@drawable/ic_receipt_long"/>
+    <item android:id="@+id/nav_perfil"   android:title="Perfil"   android:icon="@drawable/ic_person"/>
+
+</menu>

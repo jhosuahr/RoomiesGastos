@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "660595835697",
+    "project_id": "roomiesgastos",
+    "storage_bucket": "roomiesgastos.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:660595835697:android:b74167c74bbbb8cffe2610",
+        "android_client_info": {
+          "package_name": "com.example.roomiesgastos"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCEINj_u84y_fMZZ2K44ZjG6JDVPRCOTjQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
