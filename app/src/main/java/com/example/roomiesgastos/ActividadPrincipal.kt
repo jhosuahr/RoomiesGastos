@@ -4,11 +4,13 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
+import android.content.pm.PackageManager
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.widget.doOnTextChanged
 import androidx.recyclerview.widget.DividerItemDecoration
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.roomiesgastos.databinding.ActividadPrincipalBinding
@@ -18,9 +20,6 @@ import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.ktx.firestore
 import com.google.firebase.ktx.Firebase
-import android.content.pm.PackageManager
-import androidx.core.widget.doOnTextChanged
-
 
 class ActividadPrincipal : AppCompatActivity() {
 
@@ -50,39 +49,31 @@ class ActividadPrincipal : AppCompatActivity() {
         vb = ActividadPrincipalBinding.inflate(layoutInflater)
         setContentView(vb.root)
 
+        // 🔹 Ajuste de insets para que el contenido tenga aire arriba y abajo
+        ViewCompat.setOnApplyWindowInsetsListener(vb.contenedorPrincipal) { v, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(
+                v.paddingLeft,
+                systemBars.top,      // espacio bajo la barra de estado
+                v.paddingRight,
+                systemBars.bottom    // espacio sobre la barra de gestos
+            )
+            insets
+        }
+
         // Toolbar unificada
         setSupportActionBar(vb.includeToolbar.toolbar)
         supportActionBar?.apply {
             title = "Gastos"
-            setDisplayHomeAsUpEnabled(true) // o false si no quieres flecha en esta pantalla
+            setDisplayHomeAsUpEnabled(true) // pon false si no quieres flecha aquí
         }
 
-        // Bottom nav unificado
+        // Bottom nav
         NavBottom.attach(this, vb.includeBottomNav.bottomNav, selectedItemId = R.id.nav_gastos)
 
-        // Ajuste de insets para que el contenido no quede debajo del bottom nav / barra de gestos
-        ViewCompat.setOnApplyWindowInsetsListener(vb.root) { _, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            // Top padding por la barra de estado (si hace falta)
-            vb.contenedorPrincipal.setPadding(
-                vb.contenedorPrincipal.paddingLeft,
-                bars.top,
-                vb.contenedorPrincipal.paddingRight,
-                vb.contenedorPrincipal.paddingBottom
-            )
-            // Extra bottom padding en la lista para no quedar bajo el bottom nav
-            val extra = resources.getDimensionPixelSize(
-                resources.getIdentifier("bottom_nav_height", "dimen", packageName)
-                    .takeIf { it != 0 } ?: android.R.dimen.app_icon_size // fallback
-            )
-            vb.listaGastos.setPadding(
-                vb.listaGastos.paddingLeft,
-                vb.listaGastos.paddingTop,
-                vb.listaGastos.paddingRight,
-                bars.bottom + extra
-            )
-            insets
-        }
+        // La lista va dentro de un layout "normal", no dentro de un NestedScrollView
+        // así que esto no es obligatorio, pero no estorba:
+        vb.listaGastos.isNestedScrollingEnabled = false
 
         // (Android 13+) permiso notificaciones
         if (android.os.Build.VERSION.SDK_INT >= 33) {
