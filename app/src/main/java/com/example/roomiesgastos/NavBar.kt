@@ -36,8 +36,11 @@ object NavBar {
                 R.id.action_logout -> {
                     Firebase.auth.signOut()
                     SesionLocal(activity).houseId = null
-                    activity.startActivity(Intent(activity, AccesoActividad::class.java))
-                    activity.finish()
+
+                    val intent = Intent(activity, AccesoActividad::class.java).apply {
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                    }
+                    activity.startActivity(intent)
                     true
                 }
                 else -> false

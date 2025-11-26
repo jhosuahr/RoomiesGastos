@@ -56,8 +56,13 @@ class MiPerfilActividad : AppCompatActivity() {
         vb.botonCerrarSesion.setOnClickListener {
             Firebase.auth.signOut()
             sesion.houseId = null
-            startActivity(Intent(this, AccesoActividad::class.java))
-            finish()
+
+            val intent = Intent(this, AccesoActividad::class.java).apply {
+                // Limpia el backstack y deja solo AccesoActividad
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            }
+            startActivity(intent)
+
         }
     }
 
