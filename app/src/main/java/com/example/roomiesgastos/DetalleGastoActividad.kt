@@ -9,14 +9,13 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.roomiesgastos.databinding.ActividadDetalleGastoBinding
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
-import com.google.firebase.Timestamp
 import com.google.firebase.auth.ktx.auth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.ktx.firestore
 import com.google.firebase.ktx.Firebase
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
-import java.util.Locale
+import java.util.*
 
 class DetalleGastoActividad : AppCompatActivity() {
 
@@ -26,41 +25,34 @@ class DetalleGastoActividad : AppCompatActivity() {
 
     private lateinit var expenseId: String
 
-    // dueño del gasto (para aprobar solicitudes)
-    private var ownerUid: String? = null
-
     // cache de nombres: uid -> nombre
     private val nombres = mutableMapOf<String, String>()
 
-    // guardar dueDate (ms) para recordatorios
+    // dueDate (ms) para recordatorios
     private var dueMs: Long? = null
 
-    // última lista de roomies (para usar en el botón grande)
-    private var ultimaLista: List<RoomiePago> = emptyList()
+    // Datos de casa / dueño
+    private var houseIdActual: String? = null
+    private var ownerUidCasa: String? = null
+    private var soyDuenoCasa: Boolean = false
 
-    // Adaptador de la lista de pagos/roomies
+    // Adaptador de la lista de roomies
     private val adaptadorPagos = AdaptadorRoomie { roomie ->
-        val yo = Firebase.auth.uid ?: run {
-            snack("Sesión no válida")
-            return@AdaptadorRoomie
-        }
-        val soyOwner = (yo == ownerUid)
+        val yo = Firebase.auth.uid ?: return@AdaptadorRoomie
 
         when {
-            // Soy el roomie y está pendiente -> enviar solicitud
-            yo == roomie.uid && roomie.status == "PENDING" -> {
-                confirmarSolicitarMarcado(roomie)
+            // Soy dueño y el roomie tiene solicitud: puedo aprobar
+            soyDuenoCasa && roomie.status == "REQUESTED" -> {
+                confirmarAprobarPagoRoomie(roomie)
             }
-            // Soy el roomie y ya solicité
-            yo == roomie.uid && roomie.status == "REQUESTED" -> {
-                snack("Ya enviaste una solicitud, espera la aprobación del dueño.")
+
+            // Soy ese roomie (no dueño) → mismo flujo que botón principal
+            !soyDuenoCasa && yo == roomie.uid -> {
+                manejarClickMiPago(roomie)
             }
-            // Soy el owner y alguien ha solicitado -> aprobar
-            soyOwner && roomie.status == "REQUESTED" -> {
-                confirmarAprobarPago(roomie)
-            }
+
             else -> {
-                snack("Solo tú puedes gestionar tu parte, y el dueño aprueba solicitudes.")
+                snack("Solo puedes gestionar tu propio pago (o aprobar si eres dueño).")
             }
         }
     }
@@ -80,14 +72,19 @@ class DetalleGastoActividad : AppCompatActivity() {
 
         expenseId = intent.getStringExtra("expenseId") ?: run { finish(); return }
 
+        // Casa actual
+        houseIdActual = sesion.houseId
+
+        // Cargar info de la casa para saber quién es el dueño
+        cargarInfoCasaActual()
+
         // Recycler
         vb.listaPagos.layoutManager = LinearLayoutManager(this)
         vb.listaPagos.adapter = adaptadorPagos
 
-        // Cargar datos generales y nombres
+        // Cargar datos de gasto y participantes
         cargarDatosGasto()
         cargarNombresRoomies()
-        configurarBotonPrincipal()
     }
 
     // ---- Menú ----
@@ -102,7 +99,7 @@ class DetalleGastoActividad : AppCompatActivity() {
             true
         }
         R.id.action_home -> {
-            startActivity(Intent(this, ActividadPrincipal::class.java))
+            startActivity(Intent(this, InicioActividad::class.java))
             finish()
             true
         }
@@ -114,18 +111,32 @@ class DetalleGastoActividad : AppCompatActivity() {
         R.id.action_logout -> {
             Firebase.auth.signOut()
             sesion.houseId = null
-
-            val intent = Intent(this, AccesoActividad::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-            }
-            startActivity(intent)
+            startActivity(Intent(this, AccesoActividad::class.java))
+            finish()
             true
         }
-
         else -> super.onOptionsItemSelected(item)
     }
 
-    // ===== DATOS DEL GASTO =====
+    // ================== CARGA DE CASA / DUEÑO ==================
+
+    private fun cargarInfoCasaActual() {
+        val houseId = houseIdActual ?: return
+        val miUid = Firebase.auth.uid
+
+        db.collection("houses").document(houseId).get()
+            .addOnSuccessListener { d ->
+                ownerUidCasa = d.getString("ownerUid")
+                soyDuenoCasa = (miUid != null && miUid == ownerUidCasa)
+            }
+            .addOnFailureListener {
+                // Si falla, asumimos que no somos dueño
+                soyDuenoCasa = false
+            }
+    }
+
+    // ================== CABECERA DEL GASTO ==================
+
     private fun cargarDatosGasto() {
         db.collection("expenses").document(expenseId).get()
             .addOnSuccessListener { d ->
@@ -138,9 +149,6 @@ class DetalleGastoActividad : AppCompatActivity() {
                 vb.textoCategoria.text = (d.getString("category") ?: "General").uppercase()
                 vb.textoMonto.text = nf.format(d.getDouble("amount") ?: 0.0)
 
-                // dueño del gasto
-                ownerUid = d.getString("ownerUid")
-
                 d.getTimestamp("dueDate")?.toDate()?.let { fecha ->
                     val sdf = SimpleDateFormat("dd MMM yyyy", Locale.getDefault())
                     vb.textoVencimiento.text = "Vence: ${sdf.format(fecha)}"
@@ -150,9 +158,11 @@ class DetalleGastoActividad : AppCompatActivity() {
             .addOnFailureListener { snack("No se pudo cargar el gasto") }
     }
 
-    // ===== NOMBRES DE ROOMIES =====
+    // ================== ROOMIES / PARTICIPANTES ==================
+
+    /** Carga nombres de miembros de la casa para mostrar en lugar del UID */
     private fun cargarNombresRoomies() {
-        val houseId = sesion.houseId ?: return
+        val houseId = houseIdActual ?: return
         db.collection("houses").document(houseId).collection("members")
             .get()
             .addOnSuccessListener { snaps ->
@@ -164,7 +174,7 @@ class DetalleGastoActividad : AppCompatActivity() {
                         ?: uid.take(6)
                     nombres[uid] = nombre
                 }
-                // Luego de tener nombres, escuchamos shares
+                // ahora que tenemos los nombres, escuchamos los shares
                 cargarParticipantes()
             }
             .addOnFailureListener {
@@ -172,22 +182,22 @@ class DetalleGastoActividad : AppCompatActivity() {
             }
     }
 
-    // ===== SHARES / PARTICIPANTES =====
+    /** Escucha en tiempo real los shares y refresca la lista + estado del botón + totales + recordatorios */
     private fun cargarParticipantes() {
         db.collection("expenses").document(expenseId)
             .collection("shares")
             .addSnapshotListener { snaps, _ ->
                 val lista = snaps?.documents?.map { doc ->
-                    mapRoomiePago(doc)
+                    roomieDesdeDoc(doc)
                 }.orEmpty()
 
-                ultimaLista = lista
+                // Lista
                 adaptadorPagos.enviar(lista)
 
                 // Totales + progreso
                 val nf = NumberFormat.getCurrencyInstance()
-                val totalPagado = lista.filter { it.status == "PAID" }.sumOf { it.monto }
-                val totalPendiente = lista.filter { it.status != "PAID" }.sumOf { it.monto }
+                val totalPagado = lista.filter { it.pagado }.sumOf { it.monto }
+                val totalPendiente = lista.filter { !it.pagado }.sumOf { it.monto }
                 vb.textoTotalPagado.text = "Pagado: ${nf.format(totalPagado)}"
                 vb.textoTotalPendiente.text = "Pendiente: ${nf.format(totalPendiente)}"
                 val total = totalPagado + totalPendiente
@@ -196,17 +206,12 @@ class DetalleGastoActividad : AppCompatActivity() {
                 // Botón principal según mi estado
                 actualizarBotonSegunEstado(lista)
 
-                // Recordatorios solo si mi parte sigue pendiente
+                // Recordatorios para MI usuario
                 val yo = Firebase.auth.uid
                 val miShare = lista.firstOrNull { it.uid == yo }
                 if (yo != null && miShare != null) {
                     if (!miShare.pagado && dueMs != null) {
-                        ReminderScheduler.schedule(
-                            this,
-                            expenseId,
-                            vb.textoTitulo.text.toString(),
-                            dueMs!!
-                        )
+                        ReminderScheduler.schedule(this, expenseId, vb.textoTitulo.text.toString(), dueMs!!)
                     } else {
                         ReminderScheduler.cancel(this, expenseId)
                     }
@@ -214,98 +219,147 @@ class DetalleGastoActividad : AppCompatActivity() {
             }
     }
 
-    private fun mapRoomiePago(doc: DocumentSnapshot): RoomiePago {
+    private fun roomieDesdeDoc(doc: DocumentSnapshot): RoomiePago {
         val uid = doc.id
-        val nombre = nombres[uid] ?: uid.take(6)
-        val monto = doc.getDouble("shareAmount") ?: 0.0
-        val status = doc.getString("status") ?: "PENDING" // PENDING / REQUESTED / PAID
-
+        val status = doc.getString("status") ?: "PENDING"
         return RoomiePago(
             uid = uid,
-            nombre = nombre,
-            monto = monto,
+            nombre = nombres[uid] ?: uid.take(6),
+            monto = doc.getDouble("shareAmount") ?: 0.0,
             status = status
         )
     }
 
-    // ===== BOTÓN PRINCIPAL (debajo de la lista) =====
-    private fun configurarBotonPrincipal() {
-        vb.botonMarcarPagado.setOnClickListener {
-            val yo = Firebase.auth.uid ?: return@setOnClickListener
-            val miShare = ultimaLista.firstOrNull { it.uid == yo }
+    // ================== BOTÓN PRINCIPAL (MI PAGO) ==================
 
-            if (miShare == null) {
-                snack("No tienes participación en este gasto.")
-                return@setOnClickListener
-            }
-
-            when (miShare.status) {
-                "PENDING" -> confirmarSolicitarMarcado(miShare)
-                "REQUESTED" -> snack("Ya enviaste una solicitud, espera la aprobación.")
-                "PAID" -> snack("Tu parte ya está marcada como pagada.")
-            }
-        }
-    }
-
+    /** Decide qué hace el botón grande según si soy dueño o roomie y mi estado actual */
     private fun actualizarBotonSegunEstado(lista: List<RoomiePago>) {
         val yo = Firebase.auth.uid ?: return
         val miShare = lista.firstOrNull { it.uid == yo }
-        val soyOwner = (yo == ownerUid)
 
-        when {
-            soyOwner -> {
-                vb.botonMarcarPagado.isEnabled = false
-                vb.botonMarcarPagado.text = "Aprueba desde la lista de roomies"
-            }
-            miShare == null -> {
-                vb.botonMarcarPagado.isEnabled = false
-                vb.botonMarcarPagado.text = "No tienes participación"
-            }
-            miShare.status == "PAID" -> {
+        if (miShare == null) {
+            vb.botonMarcarPagado.isEnabled = false
+            vb.botonMarcarPagado.text = "No tienes participación"
+            vb.botonMarcarPagado.setOnClickListener(null)
+            return
+        }
+
+        if (soyDuenoCasa) {
+            // 🔹 Dueño: puede marcar su parte como pagada directamente
+            if (miShare.pagado) {
                 vb.botonMarcarPagado.isEnabled = false
                 vb.botonMarcarPagado.text = "Ya marcado como pagado"
-            }
-            miShare.status == "REQUESTED" -> {
-                vb.botonMarcarPagado.isEnabled = false
-                vb.botonMarcarPagado.text = "Solicitud enviada"
-            }
-            else -> { // PENDING
+                vb.botonMarcarPagado.setOnClickListener(null)
+            } else {
                 vb.botonMarcarPagado.isEnabled = true
-                vb.botonMarcarPagado.text = "Solicitar marcar mi parte como pagada"
+                vb.botonMarcarPagado.text = "Marcar mi parte como pagada"
+                vb.botonMarcarPagado.setOnClickListener {
+                    confirmarMarcarPagado(yo, esSolicitud = false)
+                }
+            }
+        } else {
+            // 🔹 Roomie normal: flujo con solicitud
+            when (miShare.status) {
+                "PAID" -> {
+                    vb.botonMarcarPagado.isEnabled = false
+                    vb.botonMarcarPagado.text = "Ya marcado como pagado"
+                    vb.botonMarcarPagado.setOnClickListener(null)
+                }
+                "REQUESTED" -> {
+                    vb.botonMarcarPagado.isEnabled = false
+                    vb.botonMarcarPagado.text = "Solicitud enviada"
+                    vb.botonMarcarPagado.setOnClickListener(null)
+                }
+                else -> { // PENDING u otro
+                    vb.botonMarcarPagado.isEnabled = true
+                    vb.botonMarcarPagado.text = "Solicitar marcar pagado"
+                    vb.botonMarcarPagado.setOnClickListener {
+                        manejarClickMiPago(miShare)
+                    }
+                }
             }
         }
     }
 
-    // ===== FLUJO: ROOMIE SOLICITA =====
-    private fun confirmarSolicitarMarcado(roomie: RoomiePago) {
+    /** Lógica cuando un ROOMIE (no dueño) intenta marcar su pago desde su botón o su fila */
+    private fun manejarClickMiPago(miShare: RoomiePago) {
+        val yo = Firebase.auth.uid ?: return
+
+        when (miShare.status) {
+            "PAID" -> {
+                snack("Tu parte ya está marcada como pagada.")
+            }
+            "REQUESTED" -> {
+                snack("Ya enviaste una solicitud. Espera la aprobación del dueño.")
+            }
+            else -> { // PENDING
+                confirmarMarcarPagado(yo, esSolicitud = true)
+            }
+        }
+    }
+
+    // ================== DIÁLOGOS / ACCIONES ==================
+
+    /** Roomie: manda solicitud  |  Dueño: marca directo como pagado */
+    private fun confirmarMarcarPagado(uid: String, esSolicitud: Boolean) {
+        val mensaje = if (esSolicitud) {
+            "Se enviará una solicitud al dueño de la casa para que apruebe tu pago."
+        } else {
+            "¿Quieres marcar tu parte como pagada?"
+        }
+
+        val titulo = if (esSolicitud) "Solicitar marcación" else "Confirmar pago"
+
         MaterialAlertDialogBuilder(this)
-            .setTitle("Solicitar marcar como pagado")
-            .setMessage("¿Quieres enviar una solicitud al dueño para marcar tu parte como pagada?")
-            .setPositiveButton("Enviar") { _, _ ->
-                solicitarMarcado(roomie.uid)
+            .setTitle(titulo)
+            .setMessage(mensaje)
+            .setPositiveButton(if (esSolicitud) "Enviar solicitud" else "Sí") { _, _ ->
+                if (esSolicitud) {
+                    enviarSolicitudPago(uid)
+                } else {
+                    marcarComoPagado(uid)
+                }
             }
             .setNegativeButton("Cancelar", null)
             .show()
     }
 
-    private fun solicitarMarcado(uid: String) {
+    /** Roomie → status = REQUESTED */
+    private fun enviarSolicitudPago(uid: String) {
         db.collection("expenses").document(expenseId)
             .collection("shares").document(uid)
             .update(
                 mapOf(
                     "status" to "REQUESTED",
-                    "requestedAt" to Timestamp.now()
+                    "requestedAt" to com.google.firebase.Timestamp.now()
                 )
             )
             .addOnSuccessListener { snack("Solicitud enviada al dueño ✅") }
             .addOnFailureListener { snack("Error al enviar la solicitud") }
     }
 
-    // ===== FLUJO: OWNER APRUEBA =====
-    private fun confirmarAprobarPago(roomie: RoomiePago) {
+    /** Dueño o sistema → status = PAID */
+    private fun marcarComoPagado(uid: String) {
+        db.collection("expenses").document(expenseId)
+            .collection("shares").document(uid)
+            .update(
+                mapOf(
+                    "status" to "PAID",
+                    "paidAt" to com.google.firebase.Timestamp.now()
+                )
+            )
+            .addOnSuccessListener { snack("✅ Pago marcado como pagado") }
+            .addOnFailureListener { snack("Error al marcar el pago") }
+    }
+
+    /** Dueño aprobando la solicitud de un roomie desde la lista */
+    private fun confirmarAprobarPagoRoomie(roomie: RoomiePago) {
+        val nf = NumberFormat.getCurrencyInstance()
+        val msg = "¿Aprobar que ${roomie.nombre} pagó ${nf.format(roomie.monto)}?"
+
         MaterialAlertDialogBuilder(this)
             .setTitle("Aprobar pago")
-            .setMessage("¿Confirmas que ${roomie.nombre} ya pagó su parte (${NumberFormat.getCurrencyInstance().format(roomie.monto)})?")
+            .setMessage(msg)
             .setPositiveButton("Aprobar") { _, _ ->
                 marcarComoPagado(roomie.uid)
             }
@@ -313,20 +367,8 @@ class DetalleGastoActividad : AppCompatActivity() {
             .show()
     }
 
-    private fun marcarComoPagado(uid: String) {
-        db.collection("expenses").document(expenseId)
-            .collection("shares").document(uid)
-            .update(
-                mapOf(
-                    "status" to "PAID",
-                    "paidAt" to Timestamp.now()
-                )
-            )
-            .addOnSuccessListener { snack("Pago aprobado ✅") }
-            .addOnFailureListener { snack("Error al aprobar el pago") }
-    }
+    // ================== UTILS ==================
 
-    // ===== Utils =====
     private fun snack(msg: String) =
         Snackbar.make(vb.root, msg, Snackbar.LENGTH_LONG).show()
 }

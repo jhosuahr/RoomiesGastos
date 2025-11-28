@@ -275,7 +275,11 @@ class CasaActividad : AppCompatActivity() {
     }
 
     private fun unirsePorInvite(codigo: String) {
-        val uid = Firebase.auth.currentUser?.uid ?: run { snack("Sesión no válida"); return }
+        val uid = Firebase.auth.currentUser?.uid ?: run {
+            snack("Sesión no válida")
+            return
+        }
+
         bloquear(true)
 
         db.collection("houses")
@@ -285,29 +289,52 @@ class CasaActividad : AppCompatActivity() {
             .addOnSuccessListener { q ->
                 if (q.isEmpty) {
                     snack("No se encontró la casa con ese código")
-                    bloquear(false); return@addOnSuccessListener
+                    bloquear(false)
+                    return@addOnSuccessListener
                 }
 
                 val casa = q.documents.first()
                 val miembroRef = casa.reference.collection("members").document(uid)
 
-                val datosMiembro = mapOf(
-                    "role" to "ROOMIE",
-                    "displayName" to (Firebase.auth.currentUser?.email ?: "Roomie"),
-                    "email" to (Firebase.auth.currentUser?.email ?: ""),
-                    "activeFrom" to Timestamp.now(),
-                    "activeTo" to null
-                )
+                // 👇 REVISAR SI YA ES OWNER ANTES DE ESCRIBIR
+                miembroRef.get()
+                    .addOnSuccessListener { m ->
+                        val rolExistente = m.getString("role")
 
-                miembroRef.set(datosMiembro, SetOptions.merge())
-                    .addOnSuccessListener {
-                        sesion.houseId = casa.id
-                        snack("🎉 Te uniste correctamente")
-                        startActivity(Intent(this, ActividadPrincipal::class.java))
-                        finish()
+                        if (m.exists() && rolExistente == "OWNER") {
+                            // Ya era dueño, NO cambiar el rol
+                            sesion.houseId = casa.id
+                            snack("Bienvenido de nuevo, dueño de la casa")
+                            startActivity(Intent(this, ActividadPrincipal::class.java))
+                            finish()
+                        } else {
+                            // Nuevo miembro o rol diferente → lo dejamos como ROOMIE
+                            val user = Firebase.auth.currentUser
+                            val nombreMostrar = user?.displayName ?: user?.email ?: "Roomie"
+
+                            val datosMiembro = mapOf(
+                                "role" to "ROOMIE",
+                                "displayName" to nombreMostrar,
+                                "email" to (user?.email ?: ""),
+                                "activeFrom" to Timestamp.now(),
+                                "activeTo" to null
+                            )
+
+                            miembroRef.set(datosMiembro, SetOptions.merge())
+                                .addOnSuccessListener {
+                                    sesion.houseId = casa.id
+                                    snack("🎉 Te uniste correctamente")
+                                    startActivity(Intent(this, ActividadPrincipal::class.java))
+                                    finish()
+                                }
+                                .addOnFailureListener { e ->
+                                    snack(e.localizedMessage ?: "Error al unirse")
+                                    bloquear(false)
+                                }
+                        }
                     }
                     .addOnFailureListener { e ->
-                        snack(e.localizedMessage ?: "Error al unirse")
+                        snack(e.localizedMessage ?: "Error verificando tu rol en la casa")
                         bloquear(false)
                     }
             }
@@ -316,6 +343,7 @@ class CasaActividad : AppCompatActivity() {
                 bloquear(false)
             }
     }
+
 
     // ===== Utils =====
     private fun bloquear(b: Boolean) {

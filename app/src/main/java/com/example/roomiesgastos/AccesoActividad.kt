@@ -145,7 +145,7 @@ class AccesoActividad : AppCompatActivity() {
         }
 
         val sesion = SesionLocal(this)
-        val destino = if (sesion.houseId.isNullOrEmpty()) CasaActividad::class.java
+        val destino = if (sesion.houseId.isNullOrEmpty()) InicioActividad::class.java
         else InicioActividad::class.java  // tu pantalla de inicio / dashboard
 
         startActivity(Intent(this, destino))

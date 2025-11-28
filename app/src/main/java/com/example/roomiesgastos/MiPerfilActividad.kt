@@ -24,6 +24,8 @@ class MiPerfilActividad : AppCompatActivity() {
 
     private var houseIdActual: String? = null
     private var uid: String? = null
+    private var ownerUidCasa: String? = null
+
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -67,40 +69,61 @@ class MiPerfilActividad : AppCompatActivity() {
     }
 
     private fun cargarPerfil() {
-        val user = Firebase.auth.currentUser ?: return
-        val email = user.email ?: "—"
+        val uid = Firebase.auth.currentUser?.uid ?: return
+        val email = Firebase.auth.currentUser?.email ?: "—"
         vb.txtCorreo.text = email
 
         val houseId = houseIdActual
         if (houseId.isNullOrEmpty()) {
-            val nombre = user.displayName ?: email
-            vb.txtBienvenida.text = "Bienvenido, $nombre"
+            vb.txtBienvenida.text = "Bienvenido, —"
             vb.txtRol.text = "Rol: —"
             vb.txtCasaActual.text = "Casa: —"
             return
         }
 
-        // Nombre de la casa
+        // 1) Leemos la casa para obtener nombre y ownerUid
         db.collection("houses").document(houseId).get()
-            .addOnSuccessListener { d ->
-                vb.txtCasaActual.text = "Casa: ${d.getString("name") ?: "—"}"
-            }
+            .addOnSuccessListener { dCasa ->
+                val nombreCasa = dCasa.getString("name") ?: "—"
+                vb.txtCasaActual.text = "Casa: $nombreCasa"
+                ownerUidCasa = dCasa.getString("ownerUid")
 
-        // Miembro (displayName + role) dentro de la casa
-        db.collection("houses").document(houseId)
-            .collection("members").document(user.uid)
-            .get()
-            .addOnSuccessListener { m ->
-                val nombre = m.getString("displayName")
-                    ?: user.displayName
-                    ?: email
-                val rol = m.getString("role") ?: "ROOMIE"
+                // 2) Leemos MI miembro dentro de esa casa
+                db.collection("houses").document(houseId)
+                    .collection("members").document(uid)
+                    .get()
+                    .addOnSuccessListener { m ->
+                        val nombre = m.getString("displayName")
+                            ?: Firebase.auth.currentUser?.displayName
+                            ?: (Firebase.auth.currentUser?.email ?: "—")
 
-                vb.txtBienvenida.text = "Bienvenido, $nombre"
-                vb.txtRol.text = "Rol: $rol"
+                        val rolFirestore = m.getString("role") ?: "ROOMIE"
+                        val esDueno = (ownerUidCasa == uid)
+
+                        // Si soy el owner según la casa, pero en members no está como OWNER, lo corregimos
+                        if (esDueno && rolFirestore != "OWNER") {
+                            db.collection("houses").document(houseId)
+                                .collection("members").document(uid)
+                                .update("role", "OWNER")
+                        }
+
+                        val rolMostrar = when {
+                            esDueno -> "DUEÑO"
+                            else -> rolFirestore
+                        }
+
+                        vb.txtBienvenida.text = "Bienvenido, $nombre"
+                        vb.txtRol.text = "Rol: $rolMostrar"
+                    }
+                    .addOnFailureListener {
+                        snack("No se pudo cargar tu perfil")
+                    }
             }
-            .addOnFailureListener { snack("No se pudo cargar tu perfil") }
+            .addOnFailureListener {
+                snack("No se pudo cargar la casa actual")
+            }
     }
+
 
     /** Diálogo para editar el displayName */
     private fun mostrarDialogoEditarNombre() {
