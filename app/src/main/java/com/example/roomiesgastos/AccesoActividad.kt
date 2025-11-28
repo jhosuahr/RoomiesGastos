@@ -26,8 +26,11 @@ class AccesoActividad : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Si ya hay sesión, saltar
-        Firebase.auth.currentUser?.let { irDespuesDeLogin(); return }
+        // ⚠️ Si ya hay sesión, ir directo y NO inicializar la UI
+        Firebase.auth.currentUser?.let {
+            irDespuesDeLogin()
+            return
+        }
 
         vb = ActividadAccesoBinding.inflate(layoutInflater)
         setContentView(vb.root)
@@ -65,7 +68,10 @@ class AccesoActividad : AppCompatActivity() {
                 // Crear cuenta
                 Firebase.auth.createUserWithEmailAndPassword(correo, pass)
                     .addOnSuccessListener { authRes ->
-                        val user = authRes.user ?: return@addOnSuccessListener irDespuesDeLogin()
+                        val user = authRes.user ?: run {
+                            irDespuesDeLogin()
+                            return@addOnSuccessListener
+                        }
 
                         // 1) Asignar displayName en Auth
                         val profile = UserProfileChangeRequest.Builder()
@@ -89,7 +95,6 @@ class AccesoActividad : AppCompatActivity() {
                 // Iniciar sesión
                 Firebase.auth.signInWithEmailAndPassword(correo, pass)
                     .addOnSuccessListener {
-                        // Si el usuario no tiene displayName, intenta poblarlo desde users/{uid}
                         val uid = Firebase.auth.currentUser?.uid
                         if (uid != null && Firebase.auth.currentUser?.displayName.isNullOrEmpty()) {
                             db.collection("users").document(uid).get()
@@ -99,9 +104,10 @@ class AccesoActividad : AppCompatActivity() {
                                         val prof = UserProfileChangeRequest.Builder()
                                             .setDisplayName(dn)
                                             .build()
-                                        Firebase.auth.currentUser?.updateProfile(prof)?.addOnCompleteListener {
-                                            irDespuesDeLogin()
-                                        } ?: irDespuesDeLogin()
+                                        Firebase.auth.currentUser?.updateProfile(prof)
+                                            ?.addOnCompleteListener {
+                                                irDespuesDeLogin()
+                                            } ?: irDespuesDeLogin()
                                     } else irDespuesDeLogin()
                                 }
                                 .addOnFailureListener { irDespuesDeLogin() }
@@ -127,21 +133,29 @@ class AccesoActividad : AppCompatActivity() {
         vb.botonContinuar.text = "Continuar"
 
         // Mostrar/ocultar el campo de usuario
-        vb.campoUsuarioLayout.visibility = if (modoRegistro) android.view.View.VISIBLE else android.view.View.GONE
+        vb.campoUsuarioLayout.visibility =
+            if (modoRegistro) android.view.View.VISIBLE else android.view.View.GONE
         if (!modoRegistro) vb.campoUsuario.setText("")
     }
 
     private fun irDespuesDeLogin() {
-        vb.botonContinuar.isEnabled = true
+        // Solo toques la UI si ya está inicializada (en el caso de auto-redirección, NO lo está)
+        if (::vb.isInitialized) {
+            vb.botonContinuar.isEnabled = true
+        }
+
         val sesion = SesionLocal(this)
         val destino = if (sesion.houseId.isNullOrEmpty()) CasaActividad::class.java
-        else InicioActividad::class.java  // si ya usas InicioActividad como landing
+        else InicioActividad::class.java  // tu pantalla de inicio / dashboard
+
         startActivity(Intent(this, destino))
         finish()
     }
 
     private fun fallo(e: Exception) {
-        vb.botonContinuar.isEnabled = true
+        if (::vb.isInitialized) {
+            vb.botonContinuar.isEnabled = true
+        }
 
         val msg = when (e) {
             is FirebaseAuthInvalidCredentialsException -> "Correo o contraseña incorrectos"
@@ -149,14 +163,19 @@ class AccesoActividad : AppCompatActivity() {
             is FirebaseAuthUserCollisionException -> "Ese correo ya está registrado"
             is FirebaseAuthEmailException -> "Correo con formato inválido"
             else -> when {
-                e.message?.contains("badly formatted", true) == true -> "Correo con formato inválido"
+                e.message?.contains("badly formatted", true) == true ->
+                    "Correo con formato inválido"
                 e.message?.contains("password is invalid", true) == true ||
-                        e.message?.contains("INVALID_LOGIN_CREDENTIALS", true) == true -> "Correo o contraseña incorrectos"
-                e.message?.contains("already in use", true) == true -> "Ese correo ya está registrado"
+                        e.message?.contains("INVALID_LOGIN_CREDENTIALS", true) == true ->
+                    "Correo o contraseña incorrectos"
+                e.message?.contains("already in use", true) == true ->
+                    "Ese correo ya está registrado"
                 else -> e.localizedMessage ?: "Error de autenticación"
             }
         }
-        snack(msg)
+        if (::vb.isInitialized) {
+            snack(msg)
+        }
     }
 
     private fun ocultarTeclado() {

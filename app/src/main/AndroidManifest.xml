@@ -53,16 +53,17 @@
         <activity
             android:name=".InicioActividad"
             android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
         </activity>
 
         <!-- Acceso ya no es launcher -->
         <activity
             android:name=".AccesoActividad"
-            android:exported="false" />
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
 
 
         <!-- (Opcional) Servicio FCM solo si lo usas
