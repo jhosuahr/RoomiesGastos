@@ -18,6 +18,7 @@ import com.google.firebase.firestore.ktx.firestore
 import com.google.firebase.ktx.Firebase
 
 class AccesoActividad : AppCompatActivity() {
+
     private lateinit var vb: ActividadAccesoBinding
     private var modoRegistro = false
 
@@ -26,14 +27,15 @@ class AccesoActividad : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // ⚠️ Si ya hay sesión, ir directo y NO inicializar la UI
-        Firebase.auth.currentUser?.let {
-            irDespuesDeLogin()
-            return
-        }
-
         vb = ActividadAccesoBinding.inflate(layoutInflater)
         setContentView(vb.root)
+
+        // Si ya hay sesión, saltar sin mostrar la pantalla
+        val user = Firebase.auth.currentUser
+        if (user != null) {
+            irDespuesDeLogin(auto = true)
+            return
+        }
 
         actualizarUI()
 
@@ -68,8 +70,8 @@ class AccesoActividad : AppCompatActivity() {
                 // Crear cuenta
                 Firebase.auth.createUserWithEmailAndPassword(correo, pass)
                     .addOnSuccessListener { authRes ->
-                        val user = authRes.user ?: run {
-                            irDespuesDeLogin()
+                        val userNuevo = authRes.user ?: run {
+                            vb.botonContinuar.isEnabled = true
                             return@addOnSuccessListener
                         }
 
@@ -77,20 +79,23 @@ class AccesoActividad : AppCompatActivity() {
                         val profile = UserProfileChangeRequest.Builder()
                             .setDisplayName(usuario)
                             .build()
-                        user.updateProfile(profile).addOnCompleteListener {
+                        userNuevo.updateProfile(profile).addOnCompleteListener {
                             // 2) Guardar también en Firestore
                             val doc = mapOf(
                                 "displayName" to usuario,
                                 "displayNameLower" to usuario.lowercase(),
-                                "email" to (user.email ?: ""),
+                                "email" to (userNuevo.email ?: ""),
                                 "createdAt" to Timestamp.now()
                             )
-                            db.collection("users").document(user.uid)
+                            db.collection("users").document(userNuevo.uid)
                                 .set(doc)
-                                .addOnCompleteListener { irDespuesDeLogin() }
+                                .addOnCompleteListener {
+                                    irDespuesDeLogin(auto = false)
+                                }
                         }
                     }
                     .addOnFailureListener { e -> fallo(e) }
+
             } else {
                 // Iniciar sesión
                 Firebase.auth.signInWithEmailAndPassword(correo, pass)
@@ -106,18 +111,25 @@ class AccesoActividad : AppCompatActivity() {
                                             .build()
                                         Firebase.auth.currentUser?.updateProfile(prof)
                                             ?.addOnCompleteListener {
-                                                irDespuesDeLogin()
-                                            } ?: irDespuesDeLogin()
-                                    } else irDespuesDeLogin()
+                                                irDespuesDeLogin(auto = false)
+                                            } ?: irDespuesDeLogin(auto = false)
+                                    } else {
+                                        irDespuesDeLogin(auto = false)
+                                    }
                                 }
-                                .addOnFailureListener { irDespuesDeLogin() }
-                        } else irDespuesDeLogin()
+                                .addOnFailureListener {
+                                    irDespuesDeLogin(auto = false)
+                                }
+                        } else {
+                            irDespuesDeLogin(auto = false)
+                        }
                     }
                     .addOnFailureListener { e -> fallo(e) }
             }
         }
     }
 
+    // ========= VALIDACIONES =========
     private fun validarUsuario(u: String): String? {
         if (u.isEmpty()) return "Escribe un nombre de usuario"
         if (u.length !in 3..30) return "El usuario debe tener entre 3 y 30 caracteres"
@@ -132,30 +144,135 @@ class AccesoActividad : AppCompatActivity() {
         vb.botonCambiarModo.text = if (modoRegistro) "Iniciar sesión" else "Crear cuenta"
         vb.botonContinuar.text = "Continuar"
 
-        // Mostrar/ocultar el campo de usuario
         vb.campoUsuarioLayout.visibility =
             if (modoRegistro) android.view.View.VISIBLE else android.view.View.GONE
         if (!modoRegistro) vb.campoUsuario.setText("")
     }
 
-    private fun irDespuesDeLogin() {
-        // Solo toques la UI si ya está inicializada (en el caso de auto-redirección, NO lo está)
-        if (::vb.isInitialized) {
-            vb.botonContinuar.isEnabled = true
+    // ========= LÓGICA DE DESPUÉS DE LOGIN =========
+    private fun irDespuesDeLogin(auto: Boolean) {
+        val user = Firebase.auth.currentUser
+        if (user == null) {
+            if (!auto) vb.botonContinuar.isEnabled = true
+            return
         }
 
         val sesion = SesionLocal(this)
-        val destino = if (sesion.houseId.isNullOrEmpty()) InicioActividad::class.java
-        else InicioActividad::class.java  // tu pantalla de inicio / dashboard
+
+        // 1) Si ya tenemos houseId en prefs, no hace falta ir a Firestore
+        val cached = sesion.houseId
+        if (!cached.isNullOrEmpty()) {
+            irASiguientePantalla(cached, auto)
+            return
+        }
+
+        val uid = user.uid
+        val email = user.email
+
+        // 2) PRIMERO: buscar casa donde sea OWNER
+        db.collection("houses")
+            .whereEqualTo("ownerUid", uid)
+            .limit(1)
+            .get()
+            .addOnSuccessListener { qOwner ->
+                if (!qOwner.isEmpty) {
+                    val houseIdOwner = qOwner.documents.first().id
+                    sesion.houseId = houseIdOwner
+                    irASiguientePantalla(houseIdOwner, auto)
+                } else {
+                    // 3) Si no es owner, buscar en members por uid
+                    db.collectionGroup("members")
+                        .whereEqualTo("uid", uid)
+                        .limit(1)
+                        .get()
+                        .addOnSuccessListener { qMembers ->
+                            if (!qMembers.isEmpty) {
+                                val houseIdMember =
+                                    qMembers.documents.first().reference.parent.parent?.id
+                                sesion.houseId = houseIdMember
+                                irASiguientePantalla(houseIdMember, auto)
+                            } else if (!email.isNullOrEmpty()) {
+                                // 4) Plan B: buscar por email en members
+                                db.collectionGroup("members")
+                                    .whereEqualTo("email", email)
+                                    .limit(1)
+                                    .get()
+                                    .addOnSuccessListener { qEmail ->
+                                        val houseIdEmail = if (!qEmail.isEmpty) {
+                                            qEmail.documents.first().reference.parent.parent?.id
+                                        } else null
+                                        sesion.houseId = houseIdEmail
+                                        irASiguientePantalla(houseIdEmail, auto)
+                                    }
+                                    .addOnFailureListener {
+                                        irASiguientePantalla(null, auto)
+                                    }
+                            } else {
+                                irASiguientePantalla(null, auto)
+                            }
+                        }
+                        .addOnFailureListener {
+                            // Si falla buscar por uid, probamos por email si existe
+                            if (!email.isNullOrEmpty()) {
+                                db.collectionGroup("members")
+                                    .whereEqualTo("email", email)
+                                    .limit(1)
+                                    .get()
+                                    .addOnSuccessListener { qEmail ->
+                                        val houseIdEmail = if (!qEmail.isEmpty) {
+                                            qEmail.documents.first().reference.parent.parent?.id
+                                        } else null
+                                        sesion.houseId = houseIdEmail
+                                        irASiguientePantalla(houseIdEmail, auto)
+                                    }
+                                    .addOnFailureListener {
+                                        irASiguientePantalla(null, auto)
+                                    }
+                            } else {
+                                irASiguientePantalla(null, auto)
+                            }
+                        }
+                }
+            }
+            .addOnFailureListener {
+                // Si ni siquiera pudimos checar owner, vamos directo a búsqueda por members
+                if (!email.isNullOrEmpty()) {
+                    db.collectionGroup("members")
+                        .whereEqualTo("email", email)
+                        .limit(1)
+                        .get()
+                        .addOnSuccessListener { qEmail ->
+                            val houseIdEmail = if (!qEmail.isEmpty) {
+                                qEmail.documents.first().reference.parent.parent?.id
+                            } else null
+                            sesion.houseId = houseIdEmail
+                            irASiguientePantalla(houseIdEmail, auto)
+                        }
+                        .addOnFailureListener {
+                            irASiguientePantalla(null, auto)
+                        }
+                } else {
+                    irASiguientePantalla(null, auto)
+                }
+            }
+    }
+
+    private fun irASiguientePantalla(houseId: String?, auto: Boolean) {
+        if (!auto) vb.botonContinuar.isEnabled = true
+
+        val destino = if (houseId.isNullOrEmpty()) {
+            CasaActividad::class.java   // no pertenece a ninguna casa
+        } else {
+            InicioActividad::class.java // ya está en una casa, va al inicio
+        }
 
         startActivity(Intent(this, destino))
         finish()
     }
 
+    // ========= ERRORES Y UTILIDADES =========
     private fun fallo(e: Exception) {
-        if (::vb.isInitialized) {
-            vb.botonContinuar.isEnabled = true
-        }
+        vb.botonContinuar.isEnabled = true
 
         val msg = when (e) {
             is FirebaseAuthInvalidCredentialsException -> "Correo o contraseña incorrectos"
@@ -163,19 +280,14 @@ class AccesoActividad : AppCompatActivity() {
             is FirebaseAuthUserCollisionException -> "Ese correo ya está registrado"
             is FirebaseAuthEmailException -> "Correo con formato inválido"
             else -> when {
-                e.message?.contains("badly formatted", true) == true ->
-                    "Correo con formato inválido"
+                e.message?.contains("badly formatted", true) == true -> "Correo con formato inválido"
                 e.message?.contains("password is invalid", true) == true ||
-                        e.message?.contains("INVALID_LOGIN_CREDENTIALS", true) == true ->
-                    "Correo o contraseña incorrectos"
-                e.message?.contains("already in use", true) == true ->
-                    "Ese correo ya está registrado"
+                        e.message?.contains("INVALID_LOGIN_CREDENTIALS", true) == true -> "Correo o contraseña incorrectos"
+                e.message?.contains("already in use", true) == true -> "Ese correo ya está registrado"
                 else -> e.localizedMessage ?: "Error de autenticación"
             }
         }
-        if (::vb.isInitialized) {
-            snack(msg)
-        }
+        snack(msg)
     }
 
     private fun ocultarTeclado() {

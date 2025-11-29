@@ -247,12 +247,14 @@ class CasaActividad : AppCompatActivity() {
         )
 
         val miembroOwner = mapOf(
+            "uid" to uid, // 👈 nuevo
             "role" to "OWNER",
-            "displayName" to (Firebase.auth.currentUser?.displayName ?: Firebase.auth.currentUser?.email ?: "Propietario"),
+            "displayName" to (Firebase.auth.currentUser?.email ?: "Propietario"),
             "email" to (Firebase.auth.currentUser?.email ?: ""),
             "activeFrom" to Timestamp.now(),
             "activeTo" to null
         )
+
 
         db.runBatch { b ->
             b.set(casaRef, datosCasa)
@@ -313,12 +315,14 @@ class CasaActividad : AppCompatActivity() {
                             val nombreMostrar = user?.displayName ?: user?.email ?: "Roomie"
 
                             val datosMiembro = mapOf(
+                                "uid" to uid, // 👈 nuevo
                                 "role" to "ROOMIE",
-                                "displayName" to nombreMostrar,
-                                "email" to (user?.email ?: ""),
+                                "displayName" to (Firebase.auth.currentUser?.email ?: "Roomie"),
+                                "email" to (Firebase.auth.currentUser?.email ?: ""),
                                 "activeFrom" to Timestamp.now(),
                                 "activeTo" to null
                             )
+
 
                             miembroRef.set(datosMiembro, SetOptions.merge())
                                 .addOnSuccessListener {
