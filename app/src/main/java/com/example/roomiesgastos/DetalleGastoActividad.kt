@@ -16,6 +16,8 @@ import com.google.firebase.ktx.Firebase
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.*
+import androidx.activity.enableEdgeToEdge
+
 
 class DetalleGastoActividad : AppCompatActivity() {
 
@@ -59,6 +61,12 @@ class DetalleGastoActividad : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        vb = ActividadDetalleGastoBinding.inflate(layoutInflater)
+        setContentView(vb.root)
+
+        // Para que la barra de estado se integre bien
+        enableEdgeToEdge()
+
         vb = ActividadDetalleGastoBinding.inflate(layoutInflater)
         setContentView(vb.root)
 

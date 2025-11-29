@@ -1,102 +1,108 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout
+<androidx.coordinatorlayout.widget.CoordinatorLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/rootDetalle"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F9FAFB">
+    android:fitsSystemWindows="true">
 
-    <!-- TOOLBAR -->
-    <include
-        android:id="@+id/include_toolbar"
-        layout="@layout/toolbar_app"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"/>
+    <!-- Toolbar -->
+    <com.google.android.material.appbar.AppBarLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
 
-    <!-- CONTENIDO SCROLLEABLE -->
-    <ScrollView
-        android:id="@+id/scrollContenido"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:padding="24dp"
-        app:layout_constraintTop_toBottomOf="@id/include_toolbar"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintBottom_toBottomOf="parent">
+        <include
+            android:id="@+id/include_toolbar"
+            layout="@layout/toolbar_app"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"/>
+    </com.google.android.material.appbar.AppBarLayout>
+
+    <!-- Contenido -->
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/scroll"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true"
+        app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
         <LinearLayout
+            android:id="@+id/contenedorDetalle"
             android:orientation="vertical"
+            android:padding="20dp"
             android:layout_width="match_parent"
             android:layout_height="wrap_content">
 
+            <!-- Card con datos del gasto -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardCornerRadius="16dp"
+                app:cardCornerRadius="20dp"
                 app:strokeWidth="1dp"
-                app:strokeColor="#E5E7EB"
-                android:padding="20dp">
+                app:strokeColor="#E5E7EB">
 
                 <LinearLayout
                     android:orientation="vertical"
+                    android:padding="20dp"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content">
 
                     <TextView
                         android:id="@+id/textoTitulo"
-                        android:text="Título del gasto"
-                        android:textStyle="bold"
-                        android:textSize="22sp"
-                        android:textColor="#111827"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content" />
+                        android:layout_height="wrap_content"
+                        android:text="Título"
+                        android:textSize="22sp"
+                        android:textStyle="bold"
+                        android:textColor="#111827"/>
 
                     <TextView
                         android:id="@+id/textoCategoria"
-                        android:text="Categoría"
-                        android:textColor="#6B7280"
-                        android:layout_marginTop="6dp"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content" />
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="CATEGORÍA"
+                        android:textColor="#6B7280"/>
 
                     <TextView
                         android:id="@+id/textoMonto"
-                        android:text="$999.99"
-                        android:textStyle="bold"
-                        android:textSize="28sp"
-                        android:textColor="#0F766E"
-                        android:layout_marginTop="10dp"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content" />
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="$0.00"
+                        android:textSize="24sp"
+                        android:textStyle="bold"
+                        android:textColor="#047857"/>
 
                     <TextView
                         android:id="@+id/textoVencimiento"
-                        android:text="Vence: 12 Nov"
-                        android:textColor="#6B7280"
-                        android:layout_marginTop="6dp"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content" />
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="Vence: —"
+                        android:textColor="#6B7280"/>
+
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
+            <!-- Título sección -->
             <TextView
+                android:id="@+id/tituloPersonas"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
                 android:text="Personas involucradas"
                 android:textStyle="bold"
                 android:textSize="16sp"
-                android:layout_marginTop="24dp"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"/>
+                android:textColor="#111827"/>
 
             <!-- Totales -->
             <LinearLayout
-                android:id="@+id/contenedorTotales"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:orientation="horizontal">
+                android:orientation="horizontal"
+                android:layout_marginTop="8dp">
 
                 <TextView
                     android:id="@+id/textoTotalPagado"
@@ -104,9 +110,8 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="Pagado: $0.00"
-                    android:textStyle="bold"
-                    android:textColor="#065F46"
-                    android:textSize="15sp" />
+                    android:textColor="#047857"
+                    android:textStyle="bold"/>
 
                 <TextView
                     android:id="@+id/textoTotalPendiente"
@@ -115,33 +120,34 @@
                     android:layout_weight="1"
                     android:gravity="end"
                     android:text="Pendiente: $0.00"
-                    android:textStyle="bold"
                     android:textColor="#B91C1C"
-                    android:textSize="15sp" />
+                    android:textStyle="bold"/>
             </LinearLayout>
 
-            <!-- Barra de progreso del pago -->
             <ProgressBar
                 android:id="@+id/progresoPagos"
                 style="?android:attr/progressBarStyleHorizontal"
                 android:layout_width="match_parent"
-                android:layout_height="8dp"
-                android:layout_marginTop="6dp"
-                android:max="100"
-                android:progress="0" />
+                android:layout_height="6dp"
+                android:layout_marginTop="8dp"
+                android:max="100"/>
 
+            <!-- Lista de roomies -->
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/listaPagos"
-                android:layout_marginTop="12dp"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content" />
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"/>
 
+            <!-- Botón principal -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/botonMarcarPagado"
-                android:text="Marcar como pagado"
-                android:layout_marginTop="26dp"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"/>
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:text="Marcar mi parte como pagada"/>
+
         </LinearLayout>
-    </ScrollView>
-</androidx.constraintlayout.widget.ConstraintLayout>
+    </androidx.core.widget.NestedScrollView>
+
+</androidx.coordinatorlayout.widget.CoordinatorLayout>
