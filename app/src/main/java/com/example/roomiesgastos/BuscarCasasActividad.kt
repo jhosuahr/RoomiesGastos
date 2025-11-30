@@ -37,22 +37,18 @@ class BuscarCasasActividad : AppCompatActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, true)
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
 
-        // Toolbar
         setSupportActionBar(vb.includeToolbar.toolbar)
         supportActionBar?.apply {
             title = "Buscar casas"
             setDisplayHomeAsUpEnabled(true)
         }
 
-        // Bottom nav
         NavBottom.attach(this, vb.includeBottomNav.bottomNav)
         vb.includeBottomNav.bottomNav.selectedItemId = R.id.nav_buscar
 
-        // Lista
         vb.listaCasas.layoutManager = LinearLayoutManager(this)
         vb.listaCasas.adapter = adaptador
 
-        // Buscador en vivo (simple, sin debounce para mantenerlo directo)
         vb.campoBusqueda.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
@@ -76,7 +72,6 @@ class BuscarCasasActividad : AppCompatActivity() {
         vb.estadoVacio.visibility = android.view.View.GONE
         vb.progreso.visibility = android.view.View.VISIBLE
 
-        // 1) Búsqueda por nombre (nameLower)
         val qLower = q.lowercase(Locale.ROOT)
         val porNombre = db.collection("houses")
             .orderBy("nameLower", Query.Direction.ASCENDING)
@@ -85,7 +80,6 @@ class BuscarCasasActividad : AppCompatActivity() {
             .limit(20)
             .get()
 
-        // 2) Búsqueda por código exacto si parece un código (>= 5 alfanumérico)
         val esCodigo = q.length >= 5 && q.uppercase(Locale.ROOT).all { it.isLetterOrDigit() }
         val porCodigo = if (esCodigo) {
             db.collection("houses")
@@ -119,7 +113,6 @@ class BuscarCasasActividad : AppCompatActivity() {
                     val nombreDocs = porNombre.result?.documents ?: emptyList()
                     val codigoDocs = porCodigo.result?.documents ?: emptyList()
 
-                    // Merge sin duplicados
                     val mapa = linkedMapOf<String, CasaUI>()
                     nombreDocs.forEach { d ->
                         mapa[d.id] = CasaUI(
@@ -178,7 +171,6 @@ class BuscarCasasActividad : AppCompatActivity() {
             .addOnSuccessListener {
                 sesion.houseId = casa.id
                 snack("Te uniste a \"${casa.name}\" ✅")
-                // opcional: navegar a gastos
                 startActivity(android.content.Intent(this, ActividadPrincipal::class.java))
                 finish()
             }
@@ -187,7 +179,6 @@ class BuscarCasasActividad : AppCompatActivity() {
             }
     }
 
-    // Menú superior
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
         menuInflater.inflate(R.menu.menu_principal, menu)
         return true

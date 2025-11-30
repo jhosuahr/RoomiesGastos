@@ -5,7 +5,6 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <!-- Toolbar -->
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -19,7 +18,6 @@
     </com.google.android.material.appbar.AppBarLayout>
 
 
-    <!-- Contenido (igual patrón que Inicio) -->
     <androidx.core.widget.NestedScrollView
         android:id="@+id/scroll"
         android:layout_width="match_parent"
@@ -36,7 +34,6 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content">
 
-            <!-- Buscador -->
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/cajaBusqueda"
                 style="@style/Widget.Material3.TextInputLayout.FilledBox"
@@ -51,7 +48,6 @@
                     android:layout_height="wrap_content"/>
             </com.google.android.material.textfield.TextInputLayout>
 
-            <!-- Chips -->
             <com.google.android.material.chip.ChipGroup
                 android:id="@+id/grupoCategorias"
                 android:layout_width="match_parent"
@@ -96,7 +92,6 @@
                     android:layout_height="wrap_content"/>
             </com.google.android.material.chip.ChipGroup>
 
-            <!-- Lista de gastos (no anidada, deja que scrollee el NestedScroll) -->
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/listaGastos"
                 android:layout_marginTop="8dp"
@@ -109,7 +104,6 @@
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
-    <!-- Bottom nav -->
     <include
         android:id="@+id/include_bottom_nav"
         layout="@layout/bottom_nav"

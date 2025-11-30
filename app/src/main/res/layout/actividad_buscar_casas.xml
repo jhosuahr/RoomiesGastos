@@ -5,7 +5,6 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <!-- Toolbar unificada -->
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -18,7 +17,6 @@
             android:layout_height="wrap_content" />
     </com.google.android.material.appbar.AppBarLayout>
 
-    <!-- Contenido -->
     <LinearLayout
         android:id="@+id/contenido"
         android:orientation="vertical"
@@ -69,7 +67,6 @@
             android:layout_weight="1"/>
     </LinearLayout>
 
-    <!-- Bottom nav -->
     <include
         android:id="@+id/include_bottom_nav"
         layout="@layout/bottom_nav"

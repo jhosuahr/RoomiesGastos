@@ -37,7 +37,6 @@ class MiPerfilActividad : AppCompatActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, true)
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
 
-        // Toolbar + bottom nav
         setSupportActionBar(vb.includeToolbar.toolbar)
         supportActionBar?.apply {
             title = "Mi perfil"
@@ -46,14 +45,11 @@ class MiPerfilActividad : AppCompatActivity() {
         NavBottom.attach(this, vb.includeBottomNav.bottomNav)
         vb.includeBottomNav.bottomNav.selectedItemId = R.id.nav_perfil
 
-        // Datos base
         uid = Firebase.auth.currentUser?.uid
         houseIdActual = sesion.houseId
 
-        // Cargar perfil
         cargarPerfil()
 
-        // Acciones
         vb.botonEditarNombre.setOnClickListener { mostrarDialogoEditarNombre() }
 
         vb.botonCambiarCasa.setOnClickListener {
@@ -65,7 +61,6 @@ class MiPerfilActividad : AppCompatActivity() {
             sesion.houseId = null
 
             val intent = Intent(this, AccesoActividad::class.java).apply {
-                // Limpia el backstack y deja solo AccesoActividad
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
             }
             startActivity(intent)
@@ -86,14 +81,12 @@ class MiPerfilActividad : AppCompatActivity() {
             return
         }
 
-        // 1) Leemos la casa para obtener nombre y ownerUid
         db.collection("houses").document(houseId).get()
             .addOnSuccessListener { dCasa ->
                 val nombreCasa = dCasa.getString("name") ?: "—"
                 vb.txtCasaActual.text = "Casa: $nombreCasa"
                 ownerUidCasa = dCasa.getString("ownerUid")
 
-                // 2) Leemos MI miembro dentro de esa casa
                 db.collection("houses").document(houseId)
                     .collection("members").document(uid)
                     .get()
@@ -105,7 +98,6 @@ class MiPerfilActividad : AppCompatActivity() {
                         val rolFirestore = m.getString("role") ?: "ROOMIE"
                         val esDueno = (ownerUidCasa == uid)
 
-                        // Si soy el owner según la casa, pero en members no está como OWNER, lo corregimos
                         if (esDueno && rolFirestore != "OWNER") {
                             db.collection("houses").document(houseId)
                                 .collection("members").document(uid)
@@ -130,7 +122,6 @@ class MiPerfilActividad : AppCompatActivity() {
     }
 
 
-    /** Diálogo para editar el displayName */
     private fun mostrarDialogoEditarNombre() {
         val contexto = this
         val til = TextInputLayout(contexto).apply {
@@ -163,20 +154,17 @@ class MiPerfilActividad : AppCompatActivity() {
             .show()
     }
 
-    /** Guarda el nombre en FirebaseAuth.displayName y en houses/{houseId}/members/{uid}.displayName */
     private fun guardarNombre(nuevoNombre: String) {
         val uid = this.uid ?: return
         val houseId = this.houseIdActual
 
         vb.botonEditarNombre.isEnabled = false
 
-        // 1) FirebaseAuth (perfil público)
         val req = UserProfileChangeRequest.Builder()
             .setDisplayName(nuevoNombre)
             .build()
         val tareaAuth = Firebase.auth.currentUser?.updateProfile(req)
 
-        // 2) Miembro de la casa actual (si existe)
         val tareaMiembro = houseId?.let {
             db.collection("houses").document(it)
                 .collection("members").document(uid)
@@ -189,7 +177,6 @@ class MiPerfilActividad : AppCompatActivity() {
             cargarPerfil()
         }
 
-        // Combinar resultados
         when {
             tareaAuth != null && tareaMiembro != null -> {
                 Tasks.whenAllComplete(tareaAuth, tareaMiembro)
@@ -217,7 +204,6 @@ class MiPerfilActividad : AppCompatActivity() {
         }
     }
 
-    // Menú superior
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
         menuInflater.inflate(R.menu.menu_principal, menu)
         return true

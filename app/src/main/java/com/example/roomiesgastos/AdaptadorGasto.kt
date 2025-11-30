@@ -49,7 +49,6 @@ class AdaptadorGasto(
                 "Vence: ${sdf.format(Date(it))}"
             } ?: ""
 
-            // 👇 Chip de estado (miPagado: true/false/null)
             when (item.miPagado) {
                 true -> {
                     vb.chipEstado.visibility = android.view.View.VISIBLE

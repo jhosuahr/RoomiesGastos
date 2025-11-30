@@ -31,7 +31,6 @@ class CasaActividad : AppCompatActivity() {
 
     private val adaptador by lazy {
         CasaAdapter { casa ->
-            // Unirse con el botón del item
             unirsePorInvite(casa.inviteCode)
         }
     }
@@ -44,7 +43,6 @@ class CasaActividad : AppCompatActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, true)
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
 
-        // Toolbar + bottom nav unificados
         setSupportActionBar(vb.includeToolbar.toolbar)
         supportActionBar?.apply {
             title = "Casas"
@@ -55,7 +53,6 @@ class CasaActividad : AppCompatActivity() {
         NavBottom.attach(this, vb.includeBottomNav.bottomNav)
         vb.includeBottomNav.bottomNav.selectedItemId = R.id.nav_casas
 
-        // Mostrar “Casa actual” si existe
         val houseId = sesion.houseId
         if (!houseId.isNullOrEmpty()) {
             vb.cardCasaActual.visibility = View.VISIBLE
@@ -70,18 +67,14 @@ class CasaActividad : AppCompatActivity() {
             vb.cardCasaActual.visibility = View.GONE
         }
 
-        // Crear / Unirse por código
         vb.botonCrearCasa.setOnClickListener { crearCasa() }
         vb.botonUnirseCasa.setOnClickListener { unirseCasaPorCodigo() }
 
-        // Lista + búsqueda
         vb.listaCasas.layoutManager = LinearLayoutManager(this)
         vb.listaCasas.adapter = adaptador
 
-        // Popular por defecto
         cargarPopulares()
 
-        // Búsqueda reactiva (ID correcto del XML: campoBusquedaCasa)
         vb.campoBuscar.addTextChangedListener(object : TextWatcher {
             override fun afterTextChanged(s: Editable?) = Unit
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
@@ -96,7 +89,6 @@ class CasaActividad : AppCompatActivity() {
         })
     }
 
-    // ===== Toolbar menu superior =====
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
         menuInflater.inflate(R.menu.menu_principal, menu)
         return true
@@ -138,7 +130,6 @@ class CasaActividad : AppCompatActivity() {
     }
 
 
-    // ===== Cargar “Casa actual” =====
     private fun cargarNombreCasaActual(houseId: String) {
         db.collection("houses").document(houseId).get()
             .addOnSuccessListener { d ->
@@ -146,7 +137,6 @@ class CasaActividad : AppCompatActivity() {
             }
     }
 
-    // ===== Listas =====
     private fun cargarPopulares() {
         db.collection("houses")
             .orderBy("createdAt", Query.Direction.DESCENDING)
@@ -186,7 +176,6 @@ class CasaActividad : AppCompatActivity() {
             .addOnFailureListener { snack("No se pudo buscar casas") }
     }
 
-    // ===== Ubicación → ciudad (opcional, para “cerca de ti”) =====
     private fun ciudadActualLower(): String? {
         val fine = android.Manifest.permission.ACCESS_FINE_LOCATION
         val coarse = android.Manifest.permission.ACCESS_COARSE_LOCATION
@@ -196,12 +185,11 @@ class CasaActividad : AppCompatActivity() {
                     androidx.core.content.ContextCompat.checkSelfPermission(this, coarse) ==
                     android.content.pm.PackageManager.PERMISSION_GRANTED
 
-        if (!hasPerm) return null  // sin permisos, no intentes leer ubicación
+        if (!hasPerm) return null
 
         return try {
             val lm = getSystemService(android.content.Context.LOCATION_SERVICE) as android.location.LocationManager
 
-            // Intenta obtener la última ubicación conocida de cualquier proveedor disponible
             val loc = lm.getProviders(true)
                 .asSequence()
                 .mapNotNull { provider ->
@@ -223,14 +211,11 @@ class CasaActividad : AppCompatActivity() {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == 2002 && grantResults.any { it == android.content.pm.PackageManager.PERMISSION_GRANTED }) {
-            // vuelve a cargar “cerca de ti” o reintenta crear casa con cityLower
-            // por ejemplo:
-            // cargarPopulares()  // o tu método que usa ciudadActualLower()
+
         }
     }
 
 
-    // ===== Crear / Unirse =====
     private fun crearCasa() {
         val nombre = vb.campoNombreCasa.text?.toString()?.trim().orEmpty()
         if (nombre.isEmpty()) { snack("Escribe un nombre para la casa"); return }
@@ -252,7 +237,7 @@ class CasaActividad : AppCompatActivity() {
         )
 
         val miembroOwner = mapOf(
-            "uid" to uid, // 👈 nuevo
+            "uid" to uid,
             "role" to "OWNER",
             "displayName" to (Firebase.auth.currentUser?.email ?: "Propietario"),
             "email" to (Firebase.auth.currentUser?.email ?: ""),
@@ -303,19 +288,16 @@ class CasaActividad : AppCompatActivity() {
                 val casa = q.documents.first()
                 val miembroRef = casa.reference.collection("members").document(uid)
 
-                // 👇 REVISAR SI YA ES OWNER ANTES DE ESCRIBIR
                 miembroRef.get()
                     .addOnSuccessListener { m ->
                         val rolExistente = m.getString("role")
 
                         if (m.exists() && rolExistente == "OWNER") {
-                            // Ya era dueño, NO cambiar el rol
                             sesion.houseId = casa.id
                             snack("Bienvenido de nuevo, dueño de la casa")
                             startActivity(Intent(this, ActividadPrincipal::class.java))
                             finish()
                         } else {
-                            // Nuevo miembro o rol diferente → lo dejamos como ROOMIE
                             val user = Firebase.auth.currentUser
                             val nombreMostrar = user?.displayName ?: user?.email ?: "Roomie"
 
@@ -354,7 +336,6 @@ class CasaActividad : AppCompatActivity() {
     }
 
 
-    // ===== Utils =====
     private fun bloquear(b: Boolean) {
         vb.botonCrearCasa.isEnabled = !b
         vb.botonUnirseCasa.isEnabled = !b

@@ -15,7 +15,6 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
     }
 
     override fun onMessageReceived(message: RemoteMessage) {
-        // Si mandas notificaciones remotas con data, puedes mostrarlas acá.
-        // Por ahora usamos WorkManager local.
+
     }
 }

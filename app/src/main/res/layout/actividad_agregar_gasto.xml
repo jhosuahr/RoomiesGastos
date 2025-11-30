@@ -7,7 +7,6 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <!-- TOOLBAR -->
     <include
         android:id="@+id/include_toolbar"
         layout="@layout/toolbar_app"
@@ -17,7 +16,6 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"/>
 
-    <!-- android:text="Nuevo gasto" -->
 
     <TextView
         android:id="@+id/tituloPantalla"
@@ -29,7 +27,6 @@
         app:layout_constraintTop_toBottomOf="@id/include_toolbar"
         app:layout_constraintStart_toStartOf="parent"/>
 
-    <!-- TÍTULO -->
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/campoTituloLayout"
         style="@style/Widget.Material3.TextInputLayout.FilledBox"
@@ -46,7 +43,6 @@
             android:layout_height="wrap_content" />
     </com.google.android.material.textfield.TextInputLayout>
 
-    <!-- MONTO -->
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/campoMontoLayout"
         style="@style/Widget.Material3.TextInputLayout.FilledBox"
@@ -65,7 +61,6 @@
             android:layout_height="wrap_content" />
     </com.google.android.material.textfield.TextInputLayout>
 
-    <!-- CATEGORÍA -->
     <com.google.android.material.chip.ChipGroup
         android:id="@+id/grupoCategoria"
         android:layout_width="0dp"
@@ -106,7 +101,6 @@
             android:checked="true"/>
     </com.google.android.material.chip.ChipGroup>
 
-    <!-- PARTICIPANTES -->
     <TextView
         android:id="@+id/tituloParticipantes"
         android:text="¿Quiénes participan?"
@@ -130,7 +124,6 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"/>
 
-    <!-- BOTÓN FECHA -->
     <com.google.android.material.button.MaterialButton
         android:id="@+id/botonFecha"
         android:text="Seleccionar fecha de vencimiento"
@@ -145,7 +138,6 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"/>
 
-    <!-- FECHA SELECCIONADA -->
     <TextView
         android:id="@+id/textoFechaSeleccionada"
         android:text="Sin fecha seleccionada"
@@ -157,7 +149,6 @@
         app:layout_constraintTop_toBottomOf="@id/botonFecha"
         app:layout_constraintStart_toStartOf="parent"/>
 
-    <!-- BOTÓN GUARDAR -->
     <com.google.android.material.button.MaterialButton
         android:id="@+id/botonGuardar"
         android:text="Guardar gasto"

@@ -43,19 +43,18 @@ class AdaptadorRoomie(
         holder.vb.nombreRoomie.text = item.nombre
         holder.vb.montoRoomie.text = formato.format(item.monto)
 
-        // Mostrar texto y color según status
         when (item.status) {
             "PAID" -> {
                 holder.vb.estatusRoomie.text = "PAGADO ✅"
-                holder.vb.estatusRoomie.setTextColor(Color.parseColor("#16A34A")) // verde
+                holder.vb.estatusRoomie.setTextColor(Color.parseColor("#16A34A"))
             }
             "REQUESTED" -> {
                 holder.vb.estatusRoomie.text = "SOLICITADO 🔔"
-                holder.vb.estatusRoomie.setTextColor(Color.parseColor("#F97316")) // naranja
+                holder.vb.estatusRoomie.setTextColor(Color.parseColor("#F97316"))
             }
             else -> { // "PENDING" u otro
                 holder.vb.estatusRoomie.text = "PENDIENTE ⏳"
-                holder.vb.estatusRoomie.setTextColor(Color.parseColor("#EF4444")) // rojo
+                holder.vb.estatusRoomie.setTextColor(Color.parseColor("#EF4444"))
             }
         }
 

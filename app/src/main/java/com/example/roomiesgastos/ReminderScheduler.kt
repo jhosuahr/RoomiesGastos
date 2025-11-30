@@ -9,9 +9,9 @@ import java.util.concurrent.TimeUnit
 
 object ReminderScheduler {
     fun schedule(context: Context, expenseId: String, title: String, dueAtMillis: Long) {
-        val triggerAt = dueAtMillis - TimeUnit.DAYS.toMillis(1) // 1 día antes
+        val triggerAt = dueAtMillis - TimeUnit.DAYS.toMillis(1)
         val delay = triggerAt - System.currentTimeMillis()
-        if (delay <= 0) return // ya pasó
+        if (delay <= 0) return
 
         val data = Data.Builder()
             .putString("expenseId", expenseId)
@@ -23,7 +23,6 @@ object ReminderScheduler {
             .setInputData(data)
             .build()
 
-        // Único por gasto (si reprogramas, lo reemplaza)
         WorkManager.getInstance(context).enqueueUniqueWork(
             "reminder_$expenseId",
             ExistingWorkPolicy.REPLACE,

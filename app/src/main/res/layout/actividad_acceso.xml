@@ -35,7 +35,6 @@
                     android:textSize="22sp"
                     android:textColor="#1F2937" />
 
-                <!-- Nombre de usuario (solo en registro) -->
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/campoUsuarioLayout"
                     style="@style/Widget.Material3.TextInputLayout.FilledBox"
@@ -53,7 +52,6 @@
                         android:maxLength="30" />
                 </com.google.android.material.textfield.TextInputLayout>
 
-                <!-- Correo -->
                 <com.google.android.material.textfield.TextInputLayout
                     style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                     android:layout_width="match_parent"
@@ -68,7 +66,6 @@
                         android:inputType="textEmailAddress" />
                 </com.google.android.material.textfield.TextInputLayout>
 
-                <!-- Contraseña -->
                 <com.google.android.material.textfield.TextInputLayout
                     style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                     android:layout_width="match_parent"

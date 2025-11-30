@@ -35,7 +35,6 @@ class AgregarGastoActividad : AppCompatActivity() {
     private var fechaSeleccionada: Long? = null
     private val miembrosCasa = mutableListOf<Miembro>()
 
-    /** Categoría normalizada (minúsculas) para coincidir con filtros */
     private fun categoriaElegida(): String = when (vb.grupoCategoria.checkedChipId) {
         R.id.chipCatAgua -> "agua"
         R.id.chipCatLuz -> "luz"
@@ -43,7 +42,6 @@ class AgregarGastoActividad : AppCompatActivity() {
         else -> "general"
     }
 
-    // ---------------- Toolbar + menú ----------------
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -53,22 +51,18 @@ class AgregarGastoActividad : AppCompatActivity() {
         vb = ActividadAgregarGastoBinding.inflate(layoutInflater)
         setContentView(vb.root)
 
-        // Configurar toolbar del include
         setSupportActionBar(vb.includeToolbar.toolbar)
         supportActionBar?.apply {
             title = "Nuevo gasto"
-            setDisplayHomeAsUpEnabled(true) // flecha de regreso
-            setHomeAsUpIndicator(R.drawable.ic_arrow_back) // opcional si quieres icono personalizado
+            setDisplayHomeAsUpEnabled(true)
+            setHomeAsUpIndicator(R.drawable.ic_arrow_back)
 
         }
 
-        // Cargar participantes y chips
         cargarParticipantes()
 
-        // Fecha
         vb.botonFecha.setOnClickListener { abrirCalendario() }
 
-        // Guardar
         vb.botonGuardar.setOnClickListener { guardarGastoSeleccionados() }
     }
 
@@ -78,21 +72,21 @@ class AgregarGastoActividad : AppCompatActivity() {
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean = when (item.itemId) {
-        android.R.id.home -> { // flecha
+        android.R.id.home -> {
             onBackPressedDispatcher.onBackPressed()
             true
         }
-        R.id.action_home -> { // Ir al listado
+        R.id.action_home -> {
             startActivity(Intent(this, ActividadPrincipal::class.java))
             finish()
             true
         }
-        R.id.action_casas -> { // Cambiar de casa
+        R.id.action_casas -> {
             startActivity(Intent(this, CasaActividad::class.java))
             finish()
             true
         }
-        R.id.action_logout -> { // Cerrar sesión
+        R.id.action_logout -> {
             Firebase.auth.signOut()
             sesion.houseId = null
             startActivity(Intent(this, AccesoActividad::class.java))
@@ -102,7 +96,6 @@ class AgregarGastoActividad : AppCompatActivity() {
         else -> super.onOptionsItemSelected(item)
     }
 
-    // ---------------- UX: enfocar título ----------------
     override fun onResume() {
         super.onResume()
         vb.campoTitulo.requestFocus()
@@ -110,7 +103,6 @@ class AgregarGastoActividad : AppCompatActivity() {
         imm.showSoftInput(vb.campoTitulo, InputMethodManager.SHOW_IMPLICIT)
     }
 
-    // ---------------- Participantes ----------------
     private fun cargarParticipantes() {
         val houseId = sesion.houseId ?: return
         db.collection("houses").document(houseId).collection("members")
@@ -159,7 +151,6 @@ class AgregarGastoActividad : AppCompatActivity() {
         return uids
     }
 
-    // ---------------- Fecha ----------------
     private fun abrirCalendario() {
         val hoy = Calendar.getInstance()
         DatePickerDialog(
@@ -177,7 +168,6 @@ class AgregarGastoActividad : AppCompatActivity() {
         ).show()
     }
 
-    // ---------------- Guardado (solo seleccionados) ----------------
     private fun guardarGastoSeleccionados() {
         val houseId = sesion.houseId
         if (houseId.isNullOrEmpty()) { snack("Primero crea o únete a una casa"); return }

@@ -6,7 +6,6 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <!-- Toolbar -->
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -20,7 +19,6 @@
     </com.google.android.material.appbar.AppBarLayout>
 
 
-    <!-- Contenido -->
     <androidx.core.widget.NestedScrollView
         android:id="@+id/scroll"
         android:layout_width="match_parent"
@@ -35,7 +33,6 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content">
 
-            <!-- Card con datos del gasto -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -87,7 +84,6 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Título sección -->
             <TextView
                 android:id="@+id/tituloPersonas"
                 android:layout_width="wrap_content"
@@ -98,7 +94,6 @@
                 android:textSize="16sp"
                 android:textColor="#111827"/>
 
-            <!-- Totales -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -133,14 +128,12 @@
                 android:layout_marginTop="8dp"
                 android:max="100"/>
 
-            <!-- Lista de roomies -->
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/listaPagos"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"/>
 
-            <!-- Botón principal -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/botonMarcarPagado"
                 android:layout_width="match_parent"

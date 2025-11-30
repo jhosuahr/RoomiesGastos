@@ -30,7 +30,6 @@ class AccesoActividad : AppCompatActivity() {
         vb = ActividadAccesoBinding.inflate(layoutInflater)
         setContentView(vb.root)
 
-        // Si ya hay sesión, saltar sin mostrar la pantalla
         val user = Firebase.auth.currentUser
         if (user != null) {
             irDespuesDeLogin(auto = true)
@@ -67,7 +66,6 @@ class AccesoActividad : AppCompatActivity() {
                     return@setOnClickListener
                 }
 
-                // Crear cuenta
                 Firebase.auth.createUserWithEmailAndPassword(correo, pass)
                     .addOnSuccessListener { authRes ->
                         val userNuevo = authRes.user ?: run {
@@ -75,12 +73,10 @@ class AccesoActividad : AppCompatActivity() {
                             return@addOnSuccessListener
                         }
 
-                        // 1) Asignar displayName en Auth
                         val profile = UserProfileChangeRequest.Builder()
                             .setDisplayName(usuario)
                             .build()
                         userNuevo.updateProfile(profile).addOnCompleteListener {
-                            // 2) Guardar también en Firestore
                             val doc = mapOf(
                                 "displayName" to usuario,
                                 "displayNameLower" to usuario.lowercase(),
@@ -97,7 +93,6 @@ class AccesoActividad : AppCompatActivity() {
                     .addOnFailureListener { e -> fallo(e) }
 
             } else {
-                // Iniciar sesión
                 Firebase.auth.signInWithEmailAndPassword(correo, pass)
                     .addOnSuccessListener {
                         val uid = Firebase.auth.currentUser?.uid
@@ -129,7 +124,6 @@ class AccesoActividad : AppCompatActivity() {
         }
     }
 
-    // ========= VALIDACIONES =========
     private fun validarUsuario(u: String): String? {
         if (u.isEmpty()) return "Escribe un nombre de usuario"
         if (u.length !in 3..30) return "El usuario debe tener entre 3 y 30 caracteres"
@@ -149,7 +143,6 @@ class AccesoActividad : AppCompatActivity() {
         if (!modoRegistro) vb.campoUsuario.setText("")
     }
 
-    // ========= LÓGICA DE DESPUÉS DE LOGIN =========
     private fun irDespuesDeLogin(auto: Boolean) {
         val user = Firebase.auth.currentUser
         if (user == null) {
@@ -159,7 +152,6 @@ class AccesoActividad : AppCompatActivity() {
 
         val sesion = SesionLocal(this)
 
-        // 1) Si ya tenemos houseId en prefs, no hace falta ir a Firestore
         val cached = sesion.houseId
         if (!cached.isNullOrEmpty()) {
             irASiguientePantalla(cached, auto)
@@ -169,7 +161,6 @@ class AccesoActividad : AppCompatActivity() {
         val uid = user.uid
         val email = user.email
 
-        // 2) PRIMERO: buscar casa donde sea OWNER
         db.collection("houses")
             .whereEqualTo("ownerUid", uid)
             .limit(1)
@@ -180,7 +171,6 @@ class AccesoActividad : AppCompatActivity() {
                     sesion.houseId = houseIdOwner
                     irASiguientePantalla(houseIdOwner, auto)
                 } else {
-                    // 3) Si no es owner, buscar en members por uid
                     db.collectionGroup("members")
                         .whereEqualTo("uid", uid)
                         .limit(1)
@@ -192,7 +182,6 @@ class AccesoActividad : AppCompatActivity() {
                                 sesion.houseId = houseIdMember
                                 irASiguientePantalla(houseIdMember, auto)
                             } else if (!email.isNullOrEmpty()) {
-                                // 4) Plan B: buscar por email en members
                                 db.collectionGroup("members")
                                     .whereEqualTo("email", email)
                                     .limit(1)
@@ -212,7 +201,6 @@ class AccesoActividad : AppCompatActivity() {
                             }
                         }
                         .addOnFailureListener {
-                            // Si falla buscar por uid, probamos por email si existe
                             if (!email.isNullOrEmpty()) {
                                 db.collectionGroup("members")
                                     .whereEqualTo("email", email)
@@ -235,7 +223,6 @@ class AccesoActividad : AppCompatActivity() {
                 }
             }
             .addOnFailureListener {
-                // Si ni siquiera pudimos checar owner, vamos directo a búsqueda por members
                 if (!email.isNullOrEmpty()) {
                     db.collectionGroup("members")
                         .whereEqualTo("email", email)
@@ -261,16 +248,15 @@ class AccesoActividad : AppCompatActivity() {
         if (!auto) vb.botonContinuar.isEnabled = true
 
         val destino = if (houseId.isNullOrEmpty()) {
-            CasaActividad::class.java   // no pertenece a ninguna casa
+            CasaActividad::class.java
         } else {
-            InicioActividad::class.java // ya está en una casa, va al inicio
+            InicioActividad::class.java
         }
 
         startActivity(Intent(this, destino))
         finish()
     }
 
-    // ========= ERRORES Y UTILIDADES =========
     private fun fallo(e: Exception) {
         vb.botonContinuar.isEnabled = true
 

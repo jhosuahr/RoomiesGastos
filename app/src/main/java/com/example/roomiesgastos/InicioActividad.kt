@@ -28,13 +28,11 @@ class InicioActividad : AppCompatActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, true)
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
 
-        // Toolbar + bottom nav
         setSupportActionBar(vb.includeToolbar.toolbar)
         supportActionBar?.title = "Inicio"
         NavBottom.attach(this, vb.includeBottomNav.bottomNav)
         vb.includeBottomNav.bottomNav.selectedItemId = R.id.nav_home
 
-        // Botones
         vb.btnCrearCasa.setOnClickListener {
             startActivity(Intent(this, CasaActividad::class.java))
         }
@@ -54,10 +52,8 @@ class InicioActividad : AppCompatActivity() {
             startActivity(Intent(this, AgregarGastoActividad::class.java))
         }
 
-        // Lista de vencimientos compacta
         vb.listaVencimientos.layoutManager = LinearLayoutManager(this)
 
-        // Estado según casa
         val houseId = sesion.houseId
         if (houseId.isNullOrEmpty()) {
             mostrarSinCasa()
@@ -85,7 +81,6 @@ class InicioActividad : AppCompatActivity() {
             }
     }
 
-    /** Carga 5 próximos gastos por vencer y renderiza con TextoAdapter */
     private fun cargarVencimientos(houseId: String) {
         val sdf = java.text.SimpleDateFormat("dd MMM", java.util.Locale.getDefault())
         val ahora = com.google.firebase.Timestamp.now()
@@ -104,7 +99,6 @@ class InicioActividad : AppCompatActivity() {
                     "• $titulo  —  vence: $fecha"
                 }
                 if (filas.isEmpty()) {
-                    // Estado vacío visible y profesional
                     vb.listaVencimientos.adapter = TextoAdapter(
                         listOf("No hay vencimientos próximos")
                     )
@@ -115,7 +109,6 @@ class InicioActividad : AppCompatActivity() {
             .addOnFailureListener { e ->
                 android.util.Log.e("VENCIMIENTOS", "Error consultando próximos", e)
                 val msg = e.message ?: "Error cargando próximos vencimientos"
-                // Si el mensaje sugiere índice, muéstralo claro
                 val tip = if (msg.contains("index", ignoreCase = true) ||
                     msg.contains("FAILED_PRECONDITION", ignoreCase = true))
                     "\nRequiere índice compuesto: houseId ASC, dueDate ASC."

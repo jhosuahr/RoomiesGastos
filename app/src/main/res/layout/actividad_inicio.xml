@@ -5,7 +5,6 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <!-- Toolbar -->
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -19,7 +18,6 @@
     </com.google.android.material.appbar.AppBarLayout>
 
 
-    <!-- Contenido -->
     <androidx.core.widget.NestedScrollView
         android:id="@+id/scroll"
         android:layout_width="match_parent"
@@ -35,7 +33,6 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content">
 
-            <!-- Encabezado -->
             <TextView
                 android:id="@+id/textoBienvenida"
                 android:text="¡Hola!"
@@ -45,7 +42,6 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"/>
 
-            <!-- Estado de casa (dinámico) -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardEstadoCasa"
                 android:layout_width="match_parent"
@@ -77,7 +73,6 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"/>
 
-                    <!-- Acciones estado -->
                     <LinearLayout
                         android:id="@+id/grupoAccionesSinCasa"
                         android:orientation="horizontal"
@@ -135,7 +130,6 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Accesos rápidos -->
             <LinearLayout
                 android:orientation="horizontal"
                 android:layout_width="match_parent"
@@ -162,7 +156,6 @@
                     android:text="Agregar gasto"/>
             </LinearLayout>
 
-            <!-- Próximos vencimientos -->
             <TextView
                 android:text="Próximos vencimientos"
                 android:textStyle="bold"
@@ -180,7 +173,6 @@
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
-    <!-- Bottom nav -->
     <include
         android:id="@+id/include_bottom_nav"
         layout="@layout/bottom_nav"

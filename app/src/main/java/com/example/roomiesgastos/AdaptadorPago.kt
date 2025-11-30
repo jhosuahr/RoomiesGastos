@@ -35,7 +35,7 @@ class AdaptadorPago : RecyclerView.Adapter<AdaptadorPago.VH>() {
         holder.vb.textoMonto.text = "$${item.monto}"
 
         holder.vb.checkPagado.isChecked = item.pagado
-        holder.vb.checkPagado.isEnabled = false     // solo se marca desde DetalleGastoActividad
+        holder.vb.checkPagado.isEnabled = false
     }
 
     override fun getItemCount(): Int = datos.size

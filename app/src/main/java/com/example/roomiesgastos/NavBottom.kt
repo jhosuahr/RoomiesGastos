@@ -11,7 +11,6 @@ object NavBottom {
         bottomNav: BottomNavigationView,
         selectedItemId: Int? = null
     ) {
-        // Marca el item seleccionado en esta pantalla (si lo mandas)
         selectedItemId?.let { bottomNav.selectedItemId = it }
 
         bottomNav.setOnItemSelectedListener { item ->

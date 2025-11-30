@@ -5,7 +5,6 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <!-- Toolbar unificada (como en Agregar/Principal) -->
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -18,7 +17,6 @@
             android:layout_height="wrap_content" />
     </com.google.android.material.appbar.AppBarLayout>
 
-    <!-- Contenido scrollable con padding y comportamiento de AppBar -->
     <androidx.core.widget.NestedScrollView
         android:id="@+id/scroll"
         android:layout_width="match_parent"
@@ -36,7 +34,6 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
 
-        <!-- Tarjeta de saldo principal -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/cardSaldo"
             android:layout_width="match_parent"
@@ -79,7 +76,6 @@
                     android:textSize="40sp"
                     android:textStyle="bold" />
 
-                <!-- Subtotales -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -120,7 +116,6 @@
                     </LinearLayout>
                 </LinearLayout>
 
-                <!-- Botón ver movimientos -->
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/botonVerMovimientos"
                     style="@style/Widget.Material3.Button.TonalButton"
@@ -131,12 +126,10 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- (Opcional) más contenido aquí -->
 
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>
 
-    <!-- Bottom nav fijo al fondo -->
 <include
 android:id="@+id/include_bottom_nav"
 layout="@layout/bottom_nav"

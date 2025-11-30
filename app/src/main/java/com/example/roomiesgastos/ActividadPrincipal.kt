@@ -32,9 +32,7 @@ class ActividadPrincipal : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // ⚠️ YA NO usamos enableEdgeToEdge() aquí
 
-        // Sesión / casa
         if (Firebase.auth.currentUser == null) {
             startActivity(Intent(this, AccesoActividad::class.java))
             finish(); return
@@ -51,17 +49,14 @@ class ActividadPrincipal : AppCompatActivity() {
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
 
 
-        // Toolbar unificada
         setSupportActionBar(vb.includeToolbar.toolbar)
         supportActionBar?.apply {
             title = "Gastos"
             setDisplayHomeAsUpEnabled(true)
         }
 
-        // Bottom nav
         NavBottom.attach(this, vb.includeBottomNav.bottomNav, selectedItemId = R.id.nav_gastos)
 
-        // (Android 13+) permiso notificaciones
         if (android.os.Build.VERSION.SDK_INT >= 33) {
             val p = android.Manifest.permission.POST_NOTIFICATIONS
             if (ContextCompat.checkSelfPermission(this, p) != PackageManager.PERMISSION_GRANTED) {
@@ -69,20 +64,17 @@ class ActividadPrincipal : AppCompatActivity() {
             }
         }
 
-        // Lista
         vb.listaGastos.layoutManager = LinearLayoutManager(this)
         vb.listaGastos.addItemDecoration(
             DividerItemDecoration(this, DividerItemDecoration.VERTICAL)
         )
         vb.listaGastos.adapter = adaptador
 
-        // Filtros
         vb.campoBusqueda.doOnTextChanged { _, _, _, _ ->
             aplicarFiltros()
         }
         vb.grupoCategorias.setOnCheckedStateChangeListener { _, _ -> aplicarFiltros() }
 
-        // Cargar gastos
         db.collection("expenses")
             .whereEqualTo("houseId", sesion.houseId!!)
             .orderBy("createdAt", Query.Direction.DESCENDING)
@@ -124,7 +116,6 @@ class ActividadPrincipal : AppCompatActivity() {
                 }
             }
 
-        // FAB nuevo gasto
         vb.botonAgregar.setOnClickListener {
             startActivity(Intent(this, AgregarGastoActividad::class.java))
         }

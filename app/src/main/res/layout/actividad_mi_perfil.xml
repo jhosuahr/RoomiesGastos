@@ -5,7 +5,6 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <!-- Toolbar -->
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -19,7 +18,6 @@
     </com.google.android.material.appbar.AppBarLayout>
 
 
-    <!-- Contenido -->
     <androidx.core.widget.NestedScrollView
         android:id="@+id/scroll"
         android:layout_width="match_parent"
@@ -54,7 +52,6 @@
                         android:contentDescription="@string/app_name"
                         android:layout_gravity="center_horizontal"/>
 
-                    <!-- Bienvenido + icono editar (centrados como bloque) -->
                     <LinearLayout
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -82,7 +79,6 @@
                             app:icon="@drawable/ic_edit"
                             app:iconPadding="0dp"
                             app:iconTint="@color/purple_700"/>
-                        <!-- Si no tienes ic_edit, usa: app:icon="@android:drawable/ic_menu_edit" -->
                     </LinearLayout>
 
                     <TextView
@@ -121,7 +117,6 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Casa actual -->
             <TextView
                 android:id="@+id/txtCasaActual"
                 android:layout_width="wrap_content"
@@ -132,7 +127,6 @@
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
-    <!-- Bottom nav -->
     <include
         android:id="@+id/include_bottom_nav"
         layout="@layout/bottom_nav"

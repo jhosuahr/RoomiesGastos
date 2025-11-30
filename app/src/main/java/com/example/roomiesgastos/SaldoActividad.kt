@@ -21,7 +21,6 @@ class SaldoActividad : AppCompatActivity() {
     private val db by lazy { Firebase.firestore }
     private val sesion by lazy { SesionLocal(this) }
 
-    // mini helper para dp
     private val Float.dp get() = (this * resources.displayMetrics.density).toInt()
     private val Int.dp get() = (this * resources.displayMetrics.density).toInt()
 
@@ -42,7 +41,6 @@ class SaldoActividad : AppCompatActivity() {
         NavBottom.attach(this, vb.includeBottomNav.bottomNav)
         vb.includeBottomNav.bottomNav.selectedItemId = R.id.nav_saldo
 
-        // Acción del botón
         vb.botonVerMovimientos.setOnClickListener {
             startActivity(android.content.Intent(this, ActividadPrincipal::class.java))
         }
@@ -75,7 +73,6 @@ class SaldoActividad : AppCompatActivity() {
                 }
 
                 com.google.android.gms.tasks.Tasks.whenAllComplete(tareas).addOnSuccessListener {
-                    // Saldo = lo que te deben (0 por ahora) – lo que tú debes
                     val saldo = 0.0 - totalPendiente
                     actualizarUI(totalPagado, totalPendiente, saldo)
                 }
@@ -121,7 +118,6 @@ class SaldoActividad : AppCompatActivity() {
 
 }
 
-// -------- extensiones utilitarias pequeñas --------
 private fun android.view.View.marginTopIfNeeded(newMarginTopPx: Int) {
     val lp = layoutParams as? android.view.ViewGroup.MarginLayoutParams ?: return
     if (lp.topMargin < newMarginTopPx) {
