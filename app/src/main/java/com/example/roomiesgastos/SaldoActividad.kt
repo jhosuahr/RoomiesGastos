@@ -4,8 +4,10 @@ import android.graphics.Color
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
+import android.view.WindowManager
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import com.example.roomiesgastos.databinding.ActividadSaldoBinding
 import com.google.android.gms.tasks.Tasks
@@ -27,6 +29,9 @@ class SaldoActividad : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         vb = ActividadSaldoBinding.inflate(layoutInflater)
         setContentView(vb.root)
+
+        WindowCompat.setDecorFitsSystemWindows(window, true)
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
 
         setSupportActionBar(vb.includeToolbar.toolbar)
         supportActionBar?.apply {

@@ -23,42 +23,61 @@
 
         <activity
             android:name=".MiPerfilActividad"
-            android:exported="false" />
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize"
+            />
 
         <activity
             android:name=".DetalleGastoActividad"
-            android:exported="false" />
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize"
+            />
 
         <activity
             android:name=".ActividadPrincipal"
-            android:exported="false" />
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize"
+            />
 
         <activity
             android:name=".AgregarGastoActividad"
-            android:exported="false" />
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize"
+            />
 
         <activity
             android:name=".CasaActividad"
-            android:exported="false" />
+            android:exported="false"
+            android:windowSoftInputMode="stateHidden|adjustResize"
+            />
 
-        <activity android:name=".SaldoActividad" android:exported="false" />
+        <activity android:name=".SaldoActividad"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize"
+            />
 
         <activity
             android:name=".BuscarCasasActividad"
-            android:exported="false"/>
+            android:exported="false"
+            android:windowSoftInputMode="stateHidden|adjustResize"
+            />
 
 
 
         <!-- InicioActividad decide si va a Acceso o muestra Home -->
         <activity
             android:name=".InicioActividad"
-            android:exported="true">
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize"
+            >
         </activity>
 
         <!-- Acceso ya no es launcher -->
         <activity
             android:name=".AccesoActividad"
-            android:exported="true">
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize"
+            >
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

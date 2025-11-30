@@ -18,6 +18,8 @@ import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.ktx.firestore
 import com.google.firebase.ktx.Firebase
 import java.util.Locale
+import android.view.WindowManager
+import androidx.core.view.WindowCompat
 
 data class CasaUI(val id: String, val name: String, val inviteCode: String)
 
@@ -38,6 +40,9 @@ class CasaActividad : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         vb = ActividadCasaBinding.inflate(layoutInflater)
         setContentView(vb.root)
+
+        WindowCompat.setDecorFitsSystemWindows(window, true)
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
 
         // Toolbar + bottom nav unificados
         setSupportActionBar(vb.includeToolbar.toolbar)

@@ -11,6 +11,8 @@ import com.google.firebase.firestore.ktx.firestore
 import com.google.firebase.ktx.Firebase
 import java.text.SimpleDateFormat
 import java.util.*
+import android.view.WindowManager
+import androidx.core.view.WindowCompat
 
 class InicioActividad : AppCompatActivity() {
 
@@ -22,6 +24,9 @@ class InicioActividad : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         vb = ActividadInicioBinding.inflate(layoutInflater)
         setContentView(vb.root)
+
+        WindowCompat.setDecorFitsSystemWindows(window, true)
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
 
         // Toolbar + bottom nav
         setSupportActionBar(vb.includeToolbar.toolbar)

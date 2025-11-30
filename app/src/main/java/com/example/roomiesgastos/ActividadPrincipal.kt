@@ -4,13 +4,8 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
-import android.content.pm.PackageManager
-import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.widget.doOnTextChanged
 import androidx.recyclerview.widget.DividerItemDecoration
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.roomiesgastos.databinding.ActividadPrincipalBinding
@@ -20,6 +15,10 @@ import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.ktx.firestore
 import com.google.firebase.ktx.Firebase
+import android.content.pm.PackageManager
+import androidx.core.widget.doOnTextChanged
+import android.view.WindowManager
+import androidx.core.view.WindowCompat
 
 class ActividadPrincipal : AppCompatActivity() {
 
@@ -33,8 +32,7 @@ class ActividadPrincipal : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Edge-to-edge (barra de estado / gestos)
-        enableEdgeToEdge()
+        // ⚠️ YA NO usamos enableEdgeToEdge() aquí
 
         // Sesión / casa
         if (Firebase.auth.currentUser == null) {
@@ -49,31 +47,19 @@ class ActividadPrincipal : AppCompatActivity() {
         vb = ActividadPrincipalBinding.inflate(layoutInflater)
         setContentView(vb.root)
 
-        // 🔹 Ajuste de insets para que el contenido tenga aire arriba y abajo
-        ViewCompat.setOnApplyWindowInsetsListener(vb.contenedorPrincipal) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(
-                v.paddingLeft,
-                systemBars.top,      // espacio bajo la barra de estado
-                v.paddingRight,
-                systemBars.bottom    // espacio sobre la barra de gestos
-            )
-            insets
-        }
+        WindowCompat.setDecorFitsSystemWindows(window, true)
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+
 
         // Toolbar unificada
         setSupportActionBar(vb.includeToolbar.toolbar)
         supportActionBar?.apply {
             title = "Gastos"
-            setDisplayHomeAsUpEnabled(true) // pon false si no quieres flecha aquí
+            setDisplayHomeAsUpEnabled(true)
         }
 
         // Bottom nav
         NavBottom.attach(this, vb.includeBottomNav.bottomNav, selectedItemId = R.id.nav_gastos)
-
-        // La lista va dentro de un layout "normal", no dentro de un NestedScrollView
-        // así que esto no es obligatorio, pero no estorba:
-        vb.listaGastos.isNestedScrollingEnabled = false
 
         // (Android 13+) permiso notificaciones
         if (android.os.Build.VERSION.SDK_INT >= 33) {
@@ -144,7 +130,6 @@ class ActividadPrincipal : AppCompatActivity() {
         }
     }
 
-    // ===== Menú superior =====
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
         menuInflater.inflate(R.menu.menu_principal, menu)
         return true
@@ -165,14 +150,12 @@ class ActividadPrincipal : AppCompatActivity() {
         return true
     }
 
-    // Navega al detalle
     private fun irADetalle(expenseId: String) {
         val intent = Intent(this, DetalleGastoActividad::class.java)
         intent.putExtra("expenseId", expenseId)
         startActivity(intent)
     }
 
-    // ---- Filtros ----
     private fun categoriaSeleccionada(): String? {
         return when (vb.grupoCategorias.checkedChipId) {
             R.id.chipLuz -> "luz"
@@ -195,14 +178,10 @@ class ActividadPrincipal : AppCompatActivity() {
         adaptador.enviar(filtrados)
     }
 
-    // ---- Sesión ----
     private fun cerrarSesion() {
         Firebase.auth.signOut()
         sesion.houseId = null
-
-        val intent = Intent(this, AccesoActividad::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-        }
-        startActivity(intent)
+        startActivity(Intent(this, AccesoActividad::class.java))
+        finish()
     }
 }

@@ -17,7 +17,8 @@ import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.*
 import androidx.activity.enableEdgeToEdge
-
+import android.view.WindowManager
+import androidx.core.view.WindowCompat
 
 class DetalleGastoActividad : AppCompatActivity() {
 
@@ -63,6 +64,9 @@ class DetalleGastoActividad : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         vb = ActividadDetalleGastoBinding.inflate(layoutInflater)
         setContentView(vb.root)
+
+        WindowCompat.setDecorFitsSystemWindows(window, true)
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
 
         // Para que la barra de estado se integre bien
         enableEdgeToEdge()

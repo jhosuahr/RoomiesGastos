@@ -4,7 +4,9 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
+import android.view.WindowManager
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.WindowCompat
 import com.example.roomiesgastos.databinding.ActividadMiPerfilBinding
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
@@ -31,6 +33,9 @@ class MiPerfilActividad : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         vb = ActividadMiPerfilBinding.inflate(layoutInflater)
         setContentView(vb.root)
+
+        WindowCompat.setDecorFitsSystemWindows(window, true)
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
 
         // Toolbar + bottom nav
         setSupportActionBar(vb.includeToolbar.toolbar)
